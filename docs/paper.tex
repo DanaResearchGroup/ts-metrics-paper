@@ -223,17 +223,18 @@ identical success criterion. Results are reported in Section~\ref{sec:rqm}.
 
 \begin{table}[t]
 \centering
-\caption{Failure-prediction AUC of RMSD under four per-atom weighting schemes
-($n=400$).}
+\caption{AUC for predicting optimization failure from RMSD under four per-atom
+weighting schemes, over all $520$ Transition1x guesses, with $95\%$ intervals from
+resampling reactions.}
 \label{tab:weights}
 \begin{tabular}{lc}
 \toprule
-Weighting of the per-atom RMSD & AUC (failure) \\
+Weighting of the per-atom RMSD & AUC (95\% interval) \\
 \midrule
-uniform (plain Kabsch RMSD) & 0.806 \\
-graph-distance decay from reactive atoms & 0.819 \\
-Euclidean-distance decay from reactive atoms & 0.820 \\
-displacement $\lvert r^{P}-r^{R}\rvert$ (parameter-free) & \textbf{0.839} \\
+uniform (plain Kabsch RMSD) & 0.806 (0.757--0.848) \\
+graph-distance decay from reactive atoms & 0.819 (0.772--0.858) \\
+Euclidean-distance decay from reactive atoms & 0.821 (0.775--0.860) \\
+displacement $\lvert r^{P}-r^{R}\rvert$ (parameter-free) & \textbf{0.838} (0.791--0.877) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -392,7 +393,7 @@ other conformations of the reference transition state and one a stepwise saddle.
 
 \section{Results}
 
-\subsection{Geometry metrics information ceiling}
+\subsection{How well geometric measures predict the outcome}
 \label{sec:ceiling}
 A geometric metric is only as useful as its ability to anticipate the outcome of
 an optimization, so we begin by defining that outcome precisely.
@@ -405,126 +406,169 @@ below refer to \textit{success} unless stated otherwise; discrimination of mere
 \textit{convergence} is uniformly weaker (RMSD: AUC $0.733$ against AUC $0.806$ for
 \textit{success}),
 because a guess may converge perfectly well to the ``wrong'' saddle
-(Section~\ref{sec:alt}).
+(Section~\ref{sec:alt}). %TODO(check): confirm the 0.733 convergence AUC is over all 520 guesses.
 
 Table~\ref{tab:auc} reports how well each measure predicts optimization failure
-($n=400$). Kabsch RMSD is the best single measure at AUC $0.806$; D-MAE is
-slightly lower ($0.769$). Every measure -- including the perpendicular
-reaction-coordinate error, which carries essentially all of RMSD's signal while
-the parallel component (AUC $0.658$) carries almost none -- lands in a narrow
-band around AUC $0.80$. The distributions overlap heavily: $30$ of the $171$
-guesses within $0.28$~\AA\ of the reference fail ($18\%$, over both batches) and
-successes reach large RMSD, so no distance threshold cleanly separates the
-classes (Fig.~\ref{fig:dist}).
+over all $520$ guesses, with $95\%$ intervals from resampling reactions. Kabsch RMSD
+reaches AUC $0.806$ (interval $0.757$--$0.848$) and D-MAE $0.763$
+($0.709$--$0.809$). The error perpendicular to the reaction coordinate carries
+almost all of RMSD's signal ($0.799$), the parallel component little ($0.643$). The
+distributions overlap heavily: $30$ of the $171$ guesses within $0.28$~\AA\ of the
+reference fail ($18\%$), and successes reach large RMSD, so no distance threshold
+cleanly separates the classes (Fig.~\ref{fig:dist}).
 
 Two controls sharpen the point. The un-normalized root-square deviation (RMSD
-$\times\sqrt{N}$) gives AUC $0.808$, statistically indistinguishable from RMSD:
-the $1/N$ size normalization carries no convergence information. A
-reactive-atom-only RMSD is \emph{worse} (AUC $0.783$): a hard binary restriction to
-the reacting center discards the whole-molecule fit that partly governs which
-basin the optimizer enters.
+$\times\sqrt{N}$) gives AUC $0.808$, indistinguishable from RMSD: the $1/N$ size
+normalization carries no convergence information. A reactive-atom-only RMSD is
+\emph{worse} ($0.783$): a hard restriction to the reacting centre discards the
+whole-molecule fit that partly governs which basin the optimizer enters.
 
-Between these extremes, a continuous weighting that concentrates on the
-reaction zone without discarding the rest improves on plain RMSD: in
-Table~\ref{tab:weights} the three weighted rows all exceed the ``uniform'' row,
-which is plain Kabsch RMSD at AUC $0.806$. Weighting each atom's squared deviation by its
-displacement across the reaction, $w_i = \lvert \mathbf{r}_i^{P}-\mathbf{r}_i^{R}
-\rvert$ (Kabsch-aligned), needs no free parameter and no explicit reaction center
-and reaches AUC $0.839$; exponential decays in graph-bond distance and in Euclidean
-distance from the reactive atoms give AUC $0.819$ and $0.820$. Thus the best purely geometric
-convergence measure is neither global RMSD nor a reactive-atom mask, but
-this motion-weighted RMSD: a parameter-free reweighting that lifts discrimination
-above plain RMSD, and well above D-MAE (AUC $0.769$), to essentially the ceiling.
-Where a reference-based geometric score must be reported, it is therefore a better
-benchmark metric than the RMSD and D-MAE now standard in the literature -- though,
-as the rest of this section shows, still a bounded one. Finally, a
-random forest~\cite{Breiman2001} trained on purely deployable features (GFN2-xTB
-force and energy plus reactant/product geometry, with no reference TS) reaches
-AUC $0.791$ -- matching oracle RMSD without ever seeing the answer.
+Between these extremes, a continuous weighting that concentrates on the reaction
+zone without discarding the rest improves on plain RMSD (Table~\ref{tab:weights}).
+Weighting each atom's squared deviation by its displacement across the reaction,
+$w_i = \lvert \mathbf{r}_i^{P}-\mathbf{r}_i^{R}\rvert$ (Kabsch-aligned), needs no
+free parameter and no explicit reaction centre and reaches AUC $0.838$
+($0.791$--$0.877$); exponential decays in graph-bond distance and in Euclidean
+distance from the reactive atoms give $0.819$ and $0.821$. Because all measures are
+computed on the same guesses, their differences are estimated much more precisely
+than the AUCs themselves: the displacement-weighted RMSD exceeds plain RMSD by
+$0.032$ (interval $0.012$--$0.055$), D-MAE by $0.075$ ($0.038$--$0.115$), and the
+graph-decay weighting by $0.019$ ($0.004$--$0.035$). On Transition1x it is therefore
+the best geometric measure we tested. That advantage does not carry over to the
+second database: on Reaction-QM it ties plain RMSD (AUC $0.924$ against $0.925$;
+difference $-0.001$, interval $-0.014$ to $0.012$; Section~\ref{sec:rqm}). Where a
+reference-based geometric score must be reported, the displacement weighting costs
+nothing and may help, but we do not claim it as a general improvement.
 
-The limit is also not an artifact of the coordinate system. Repeating the
+Combining measures does not change the picture. A random forest~\cite{Breiman2001}
+over all eight geometric measures (the five geometric rows of Table~\ref{tab:auc}
+and the three weighted variants of Table~\ref{tab:weights}) reaches a
+cross-validated AUC of $0.815$ (standard deviation over folds $0.041$), no higher
+than the displacement-weighted RMSD alone. A forest trained only on features that
+need no reference -- the GFN2-xTB force and energy of the guess and the geometry of
+the guess relative to reactant and product -- reaches $0.767$ ($\pm0.085$) on the
+main batch, no better than the GFN2-xTB force alone. The first version of this work
+reported $0.829$ and $0.791$ for these two forests; those values came from folds
+that placed the two guesses of a reaction on both sides of a split, and the values
+above replace them.
+
+The plateau is also not an artifact of the coordinate system. Repeating the
 analysis in redundant internal coordinates -- the representation the optimizer
 itself uses -- does not help: a reaction-change-weighted deviation over all
 bonds, angles and dihedrals (each expressed as an equivalent atomic displacement)
-reaches only AUC $0.590$, because the many soft, periodic dihedral coordinates
-flood the metric; restricted to bonds and angles it recovers to AUC $0.740$, still
+reaches only AUC $0.594$, because the many soft, periodic dihedral coordinates
+flood the metric; restricted to bonds and angles it recovers to $0.738$, still
 below Cartesian RMSD. Weighting the coordinate types by the optimizer's own
 default initial-Hessian stiffnesses ($0.5$, $0.2$, $0.1$ for stretches, bends and
-torsions, respectively) as a harmonic-energy metric does not help either (AUC $0.610$): the
-per-coordinate downweighting is far too small to offset how much further the dihedrals
-swing. Their typical deviation is some five times a bond's, so after squaring they still
-carry over $90\%$ of the summed harmonic contribution. The result is unchanged when the metric is built on ORCA's exact redundant
-internal coordinates, parsed from the optimization logs rather than reconstructed
-(AUC $0.600$ against $0.590$ for our bond-graph set). Added to the displacement-weighted
-RMSD, internal-coordinate deviations raise the cross-validated AUC
-from $0.839$ to $0.844$, within the fold-to-fold noise ($\pm 0.02$). Internal
-coordinates -- even the optimizer's own DOFs, weighting, and representation --
-thus add nothing to the Cartesian metric's power to anticipate whether a guess
-converges to a saddle.
+torsions, respectively) as a harmonic-energy metric does not help either (AUC
+$0.610$): the per-coordinate downweighting is far too small to offset how much
+further the dihedrals swing. Their typical deviation is some five times a bond's, so
+after squaring they still carry over $90\%$ of the summed harmonic contribution.
+The result is unchanged when the metric is built on ORCA's exact redundant internal
+coordinates, parsed from the optimization logs rather than reconstructed (AUC
+$0.600$). %TODO(check): the 0.610 and 0.600 values predate the revision; confirm their guess set.
+A logistic model of the displacement-weighted RMSD alone, cross-validated with folds
+split by reaction, gives AUC $0.835$; adding the internal-coordinate deviations
+gives $0.833$. Internal coordinates add nothing to the Cartesian measure.
 
-The limit is not specific to geometric information either. An electronic
-descriptor -- the deviation of the guess's Mayer bond orders~\cite{Mayer1983,Mayer2007}
-from the reference, read from the same DFT output -- reaches AUC $0.700$. Added to the
-displacement-weighted RMSD, it again raises the cross-validated AUC only within
-noise ($0.839$ to $0.844$). Features computed from the
-reactant and product alone -- their geometric separation, reaction energy, and
-total bond reorganization -- predict convergence more weakly still. The best of
-them, the $R{\to}P$ displacement, reaches only AUC $0.700$, and the reaction energy
-is uninformative (AUC $0.460$). These describe how demanding a reaction is on average, not
-whether a particular guess lies in a saddle basin, and so cannot exceed the
-guess-based ceiling.
+Nor do the simplest non-geometric descriptors. The deviation of the guess's Mayer
+bond orders~\cite{Mayer1983,Mayer2007} from the reference, read from the same DFT
+output, reaches AUC $0.700$. Features computed from the reactant and product
+alone -- their geometric separation, reaction energy, and total bond
+reorganization -- predict convergence more weakly still. The best of them, the
+$R{\to}P$ displacement, reaches only AUC $0.700$, and the reaction energy is
+uninformative ($0.460$). These describe how demanding a reaction is on average, not
+whether a particular guess lies in a saddle basin.
 
-The limit is not an artifact of choosing a single metric. A random
-forest over all eight geometric measures (the five geometric rows of
-Table~\ref{tab:auc} and the three weighted variants of Table~\ref{tab:weights})
-reaches AUC $0.829$, no higher than the single displacement-weighted RMSD, and
-adding the deployable xTB force does not improve on it either. Every guess-based
-measure we tried -- geometric or semi-empirical, single or ensembled, oracle or
-deployable -- lands in a narrow band that ceilings near AUC $0.84$
-(Fig.~\ref{fig:ceiling}). None of the guess-based descriptors we examined,
-whether single, weighted, or ensembled, separates the classes further; the
-residual variation tracks the potential-energy surface rather than the guess.
+\paragraph{Curvature at the guess.} The controlled experiment of
+Section~\ref{sec:ladder} shows that the outcome depends on the direction of the
+error relative to the curvature of the surface, which no distance can encode. We
+therefore asked whether the local curvature at the guess, from a GFN2-xTB Hessian
+that needs no reference, adds information. Individually, no curvature descriptor
+beats the displacement-weighted RMSD (Table~\ref{tab:auc}): the force norm reaches
+$0.796$ ($0.748$--$0.840$), the length of the first optimizer step $0.772$, the
+number of negative eigenvalues and the lowest eigenvalue $0.739$ each, the overlap of
+the lowest mode with the reactant-to-product direction $0.734$, and the gradient
+along that mode carries no signal ($0.520$). By the decision rule we set before
+computing them, this is a negative result. Combined with the geometric measures,
+however, the curvature descriptors raise the cross-validated forest AUC from $0.826$
+to $0.863$ (paired difference $0.037$, interval $0.012$--$0.064$, out-of-fold
+predictions from folds split by reaction). We looked at this combination only after
+the single descriptors had failed, so it is exploratory. We therefore froze the
+model and tested it on Reaction-QM: trained on Transition1x and applied unchanged to
+Reaction-QM, the combined forest gives $0.861$ against $0.804$ for geometry alone
+(difference $0.057$, interval $-0.038$ to $0.180$), which is inconclusive with only
+$24$ successes among the Reaction-QM guesses; refitted within Reaction-QM, the gain
+is $0.052$ ($0.011$--$0.114$). On the $392$ Reaction-QM guesses with a GFN2-xTB
+Hessian, the GFN2-xTB force is the best single measure we tested (AUC $0.939$,
+against $0.922$ for the displacement-weighted RMSD on the same guesses).
+
+A measure that uses the curvature at the reference saddle points the same way. The
+energy-weighted error $E_w$ projects the mass-weighted guess error onto the
+normal modes of the reference saddle and weights each component by the squared
+frequency of its mode, so that error along stiff and reaction-like directions
+counts more than error along soft ones (Appendix~\ref{app:metrics}). It needs the
+reference saddle and its Hessian, so it is a diagnostic, not a deployable score.
+On the main Transition1x batch it reaches AUC $0.850$ ($0.804$--$0.890$), not
+significantly above the displacement-weighted RMSD (difference $0.011$, interval
+$-0.020$ to $0.041$); on Reaction-QM it reaches $0.960$ against $0.924$
+(difference $0.036$, interval $0.014$--$0.061$).
+
+Taken together, the measures that use only the geometry of the guess level off
+between AUC $0.76$ and $0.84$ on Transition1x, and those that also carry curvature
+information -- from the surface at the guess, combined with geometry, or at the
+reference saddle -- reach higher on at least one of the two databases. We read the
+plateau as the limit of what geometric distance to a reference tells about these
+guesses, not as a bound on predicting the outcome of an optimization
+(Fig.~\ref{fig:ceiling}).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{../bench/plots/auc_ceiling.png}
-\caption{None of the guess-based measures predict optimization success beyond
-AUC $\approx 0.84$ ($n=400$). Oracle measures (blue) require the reference
-TS; deployable descriptors (gold) require only the guess and the
-reactant/product; the random-forest ensemble (red) combines all eight geometric
-measures. None exceeds the single displacement-weighted RMSD.}
+\caption{AUC for predicting optimization failure, with $95\%$ intervals from
+resampling reactions, on all $520$ Transition1x guesses. Reference-based geometric
+measures (blue) level off between $0.76$ and $0.84$. Reference-free GFN2-xTB
+descriptors of the guess (gold) are individually weaker, but combined with the
+geometric measures in a random forest (red) they exceed every single measure; the
+energy-weighted error $E_w$ (grey), which needs the reference saddle and its
+Hessian, is shown for the $400$ guesses of the main batch.}
 \label{fig:ceiling}
 \end{figure}
 
-We attribute the surprising transferability -- of a semi-empirical force to the
-r$^2$SCAN-3c optimization outcome -- to the breadth of the TS basin:
-what governs convergence is not sub-\AA ngstr\"om geometric accuracy but whether
-the guess lies within the basin of attraction of the saddle, a region tens of
-degrees and tenths of an \AA ngstr\"om wide. GFN2-xTB~\cite{Bannwarth2019}
-reproduces this coarse curvature and gradient structure well even where it
-mis-estimates the barrier itself, so a small semi-empirical residual force is a
-faithful indicator that the higher-level optimizer will fall into the same basin.
-The force norm thus measures proximity to \emph{a} stationary point on a
-correlated surface, which is exactly the quantity that predicts convergence.
+We attribute the transferability of a semi-empirical force to the r$^2$SCAN-3c
+optimization outcome to the breadth of the TS basin: what governs convergence is
+not sub-\AA ngstr\"om geometric accuracy but whether the guess lies within the
+basin of attraction of the saddle, a region tenths of an \AA ngstr\"om wide.
+GFN2-xTB~\cite{Bannwarth2019} reproduces this coarse curvature and gradient
+structure well even where it mis-estimates the barrier itself, so a small
+semi-empirical residual force is an indicator that the higher-level optimizer will
+fall into the same basin.
 
 \begin{table}[t]
 \centering
-\caption{Failure-prediction AUC of geometric and semi-empirical guess-quality
-measures, with and without access to the reference TS.}
+\caption{AUC for predicting optimization failure from each measure, over all $520$
+Transition1x guesses, with $95\%$ intervals from $2{,}000$ resamples of reactions.
+The last column is the paired difference from the displacement-weighted RMSD on
+the same resamples; an interval that excludes zero marks a significant difference.}
 \label{tab:auc}
-\begin{tabular}{lcc}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
 \toprule
-Measure & AUC (failure) & Needs the reference TS? \\
+Measure & AUC (interval) & Needs reference? & Difference from displacement-weighted RMSD \\
 \midrule
-Kabsch RMSD & 0.806 & yes \\
-D-MAE & 0.769 & yes \\
-Change-weighted D-MAE & 0.785 & yes \\
-Reaction coord.\ $\perp$ error & 0.798 & yes \\
-Reaction coord.\ $\parallel$ error & 0.658 & yes \\
-GFN2-xTB force (guess) & 0.785 & \textbf{no} \\
-Deployable random forest & 0.791 & \textbf{no} \\
+Kabsch RMSD & 0.806 (0.757--0.848) & yes & $-0.032$ ($-0.055$ to $-0.012$) \\
+D-MAE & 0.763 (0.709--0.809) & yes & $-0.075$ ($-0.115$ to $-0.038$) \\
+Change-weighted D-MAE & 0.774 (0.724--0.819) & yes & $-0.064$ ($-0.099$ to $-0.029$) \\
+Reaction coord.\ $\perp$ error & 0.799 (0.750--0.841) & yes & $-0.038$ ($-0.063$ to $-0.017$) \\
+Reaction coord.\ $\parallel$ error & 0.643 (0.587--0.697) & yes & $-0.195$ ($-0.259$ to $-0.132$) \\
+Displacement-weighted RMSD & 0.838 (0.791--0.877) & yes & -- \\
+GFN2-xTB force & 0.796 (0.748--0.840) & \textbf{no} & $-0.042$ ($-0.093$ to $0.013$) \\
+GFN2-xTB first optimizer step & 0.772 (0.727--0.817) & \textbf{no} & $-0.065$ ($-0.119$ to $-0.009$) \\
+GFN2-xTB negative eigenvalues & 0.739 (0.685--0.786) & \textbf{no} & $-0.099$ ($-0.153$ to $-0.046$) \\
+GFN2-xTB lowest eigenvalue & 0.739 (0.687--0.791) & \textbf{no} & $-0.099$ ($-0.157$ to $-0.040$) \\
+GFN2-xTB lowest-mode overlap & 0.734 (0.683--0.780) & \textbf{no} & $-0.103$ ($-0.161$ to $-0.044$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure}[htbp]
@@ -542,52 +586,86 @@ overlap across most of their range.}
 \label{fig:dist}
 \end{figure}
 
-\subsection{Alternative saddles among the ``failures''}
+\subsection{What the ``failures'' converge to}
 \label{sec:alt}
-Of the $239$ failures among the $520$ guesses of both batches, $142$ ($59\%$) did
-not converge, $92$ ($38\%$) converged to a first-order saddle other than the
-reference, and $5$ collapsed to a minimum. For the
-alternative saddles, the median magnitude of the energy difference from the
-reference, $\lvert E_{\mathrm{alt}}-E_{\mathrm{ref}}\rvert$, is
-$131$~kJ\,mol$^{-1}$, and $77\%$ are lower in energy; only $13\%$ lie within
-$4.8$~kJ\,mol$^{-1}$ of the
-reference (symmetry-equivalent artifacts). These are bare r$^2$SCAN-3c electronic
-energies, and we do not offer them as accurate barrier heights: a composite DFT
-method is chosen here for consistent geometries and Hessians at tractable cost,
-not for thermochemistry, and no zero-point, thermal, or higher-level correction is
-applied. The claim they support is the ordinal one -- that the alternative saddle
-is a different stationary point, usually the lower one -- and the gaps involved are
-an order of magnitude larger than the errors such a method is expected to make.
-A third of what the metric calls
-failure is therefore the optimizer locating a genuine, usually more stable,
-first-order saddle that the reference database simply does not contain. This is
-consistent with reports from the generative-model literature itself: TSDiff~\cite{TSDiff}, for
-instance, was observed to sample TSs with lower barrier
-heights than the reference database, which its RMSD-based evaluation
-scores as deviations rather than discoveries. What these saddles are chemically --
-and why that question is harder to answer than it looks -- is taken up in
-Section~\ref{sec:irc}.
+Of the $239$ failures among the $520$ guesses, $142$ ($59\%$) did not converge, $92$
+($38\%$) converged to a first-order saddle other than the reference, and $5$
+collapsed to a minimum. Six of the $92$ are copies of the reference saddle with
+symmetry-equivalent atoms relabelled (Section~\ref{sec:connectivity}), leaving $86$
+genuinely different saddles. Their bare r$^2$SCAN-3c electronic energies differ
+from the reference by a median of $143$~kJ\,mol$^{-1}$, and $80\%$ are lower. The
+first version of this work read these numbers as competing, lower-barrier
+transition states. Following each saddle downhill shows that most are not
+transition states of a reaction at all.
 
-The magnitude matters kinetically: a median discrepancy of $\sim 131$~kJ\,mol$^{-1}$
-in barrier height is far larger than the zero-point and entropic terms that a bare
-electronic energy omits, so at $298$~K the two saddles are of decisively different
-kinetic relevance~\cite{Eyring1935}. The comparison rests on the further assumption
-that the two saddles belong to the
-same reaction. Where an alternative saddle is instead a step
-of a different mechanism, the comparison is between rates of different
-reactions and the prefactors need not cancel. Even then, a barrier gap of this
-size dwarfs any plausible prefactor variation of a few orders of magnitude: a
-benchmark that treats these saddles as errors is not penalizing a small geometric
-slip but discarding TSs of an entirely different kinetic weight -- precisely the
-regime where getting the right saddle, rather than
-one close in RMSD, is decisive.
+\begin{table}[t]
+\centering
+\caption{What the $86$ alternative saddles connect, from their IRCs and the
+r$^2$SCAN-3c optimization of both ends. Energies are bare electronic energies
+relative to the reference saddle of the same reaction; $\lvert\nu\rvert$ is the
+magnitude of the saddle's imaginary frequency.}
+\label{tab:alt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Class & Saddles & Lower than reference & Median $E-E_{\mathrm{ref}}$ (kJ\,mol$^{-1}$) & Median $\lvert\nu\rvert$ (cm$^{-1}$) \\
+\midrule
+Conformational & 47 & 47 & $-234$ & 163 \\
+Stepwise & 21 & 16 & $-36$ & 459 \\
+Same reaction & 13 & 3 & $+3$ & 609 \\
+Different reaction & 5 & 3 & $-53$ & 381 \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
-\subsection{Robustness of the ceiling}
-The class overlap of Fig.~\ref{fig:dist} could be an artifact of the setup rather
-than a real limit: the predictor might be too weak, the binary outcome too coarse,
-or the metric confounded with the reaction itself. Three controls rule out each in
-turn.
-A better guess generator does not lift the ceiling. The bond-order predictor
+Table~\ref{tab:alt} gives the classes. Over half the alternative saddles ($47$ of
+$86$) are \emph{conformational}: both ends of the IRC have the same bonds, those
+of the reactant ($20$) or of the product ($27$), so the saddle interconverts two
+conformers. They lie a median $10$~kJ\,mol$^{-1}$ above the higher of their two
+ends (quartiles $4$ and $14$~kJ\,mol$^{-1}$), the size of a torsional barrier, and
+their imaginary frequencies are small (median $163$~cm$^{-1}$, against
+$781$~cm$^{-1}$ for the reference saddles). Being saddles between minima, they sit
+far below the reference saddle of the reaction (median $234$~kJ\,mol$^{-1}$), and
+they account for the large energy gaps quoted above. The optimizer, started from a
+guess that lies between the reactant and product basins, found the nearest
+first-order saddle, and for these guesses that was a rotation, not the reaction.
+A further $21$ saddles are \emph{stepwise}: one end is the reactant or product, the
+other an intermediate with different bonding; they are typically somewhat lower
+than the reference (median $36$~kJ\,mol$^{-1}$) and could be a step of a different
+mechanism for the same overall reaction. Only $13$ connect the intended reactant
+and product -- other transition states of the same reaction, within a few
+kJ\,mol$^{-1}$ of the reference, like those TSDiff reported~\cite{TSDiff} -- and $5$
+belong to a different reaction.
+
+The classification is checked by controls. Of the $127$ reference saddles whose
+IRCs have finished, $119$ ($94\%$) connect their reactant and product under the
+same procedure, as do all $8$ guesses that reached the reference saddle and were
+checked; the eight exceptions are included in the manual check.
+%TODO(E3 manual): Cohen's kappa between the two raters, agreement with the automatic classes, hidden-control accuracy.
+%TODO(E4): final counts once all reference-saddle IRCs finish (currently 127 of 257).
+\textbf{[pending: independent manual classification by two of us]}.
+
+Two conclusions follow. First, a lower energy is not by itself evidence that a
+generator or optimizer found a better transition state for the reaction: here it
+mostly signals a saddle of a different, much easier process, and connectivity has to
+be checked before energies are compared. Second, a reference-matching metric and a
+connectivity criterion disagree in both directions. It counts as failures the $13$
+saddles that do connect the intended species, and it would count as successes any
+guess that reached the reference geometry even if that saddle failed to connect.
+Section~\ref{sec:labels} compares the two labels over all guesses.
+
+\subsection{Success by connectivity instead of by distance to the reference}
+\label{sec:labels}
+%TODO(E4): fill from the reference-free label once the IRCs of all converged guesses finish.
+\textbf{[pending: the reference-free label of Section~\ref{sec:connectivity} for all
+$520$ guesses; the agreement of the two labels; and the AUC of each measure under the
+reference-free label, with intervals.]}
+
+\subsection{Further controls}
+The class overlap of Fig.~\ref{fig:dist} could be an artifact of the setup: the
+predictor might be too weak, the binary outcome too coarse, or the metric
+confounded with the reaction itself. Three controls address each in turn.
+A better guess generator does not change the picture. The bond-order predictor
 marginally outperforms the midpoint baseline (success $56\%$ vs $52\%$; $20.0$ vs
 $21.3$ optimization cycles, paired), but the effect is small, consistent with
 guess quality not being the limiting factor.
@@ -597,8 +675,8 @@ cycles -- is graded, and offers a second, more forgiving test of the metrics.
 Over the guesses that do converge, the geometry measures correlate with the cycle
 count only weakly to moderately (Spearman $\rho$: RMSD $0.59$, perpendicular
 reaction-coordinate error $0.55$, weighted D-MAE $0.54$, D-MAE $0.51$; the cheap
-GFN2-xTB force reaches $0.55$). The same ordering as for success recurs, at a
-lower ceiling: a better guess is somewhat cheaper to optimize, but geometry
+GFN2-xTB force reaches $0.55$). The same ordering as for success recurs, at
+lower values: a better guess is somewhat cheaper to optimize, but geometry
 explains well under half the rank variance in cost. A perfect guess (the reference
 TS itself) converges in $\sim 5$ cycles against $\sim 20$ for the interpolated
 guesses, so the potential cost saving is large -- yet not predictable from
@@ -617,7 +695,7 @@ across all guesses in Fig.~\ref{fig:dist}; their cause lies in the
 potential-energy surface (competing saddles, basins), not in the reaction's gross
 structure.
 
-\subsection{Why the ceiling exists: a controlled displacement experiment}
+\subsection{Why distance cannot determine the outcome: a controlled displacement experiment}
 \label{sec:ladder}
 The above analysis indicates a correlational relationship: guesses differ from the
 reference saddle in the size and the direction of their displacement at once, so a
@@ -669,16 +747,25 @@ $33\%$ to $98\%$. Cartesian distance therefore does not determine the outcome, a
 no measure built on distance alone can.
 
 Holding direction fixed as well recovers about $0.06$ in AUC. Pooled over
-directions, the AUC for displacement
-predicting failure to return is $0.775$ (Transition1x) and $0.757$
-(Reaction-QM); restricted to a single direction it rises to $0.831$ and $0.823$.
-Direction-blindness is thus a real
-but modest penalty, and far from the whole gap to a perfect predictor. The
-residue is the point: even with the distance controlled to $10^{-3}$~\AA, the
-direction held fixed, and the reference saddle identical, displacement predicts
-return only at AUC $\approx 0.83$. That is essentially the value reached by the
-best purely geometric measure on real predictions (displacement-weighted RMSD,
-AUC $0.839$, Table~\ref{tab:weights}).
+directions, the AUC for displacement predicting failure to return is $0.775$
+(interval $0.756$--$0.792$, resampling reactions) on Transition1x and $0.758$
+($0.737$--$0.779$) on Reaction-QM; within a single direction it rises to $0.831$
+($0.816$--$0.846$) and $0.823$ ($0.805$--$0.841$). Even with distance and direction
+both fixed, displacement does not determine the outcome, because reactions differ
+in how far their basin extends along each direction.
+
+How far it extends along the reaction mode tracks the curvature of the saddle
+(Supplementary Table~S2). %TODO(SI): Table S2 from docs/revision/ladder_by_freq.json
+Dividing the reactions into thirds by the magnitude of the imaginary frequency of
+their reference saddle, the return rate after a $0.20$~\AA\ step along the reaction
+mode falls from $56\%$ for the softest third ($\lvert\nu\rvert<552$~cm$^{-1}$) to
+$27\%$ and $16\%$ for the stiffer thirds on Transition1x, and from $41\%$ to $15\%$
+and $11\%$ on Reaction-QM; across reactions, the fraction of reaction-mode trials
+that return falls with $\lvert\nu\rvert$ (Spearman $\rho=-0.41$ and $-0.29$,
+$p<10^{-4}$ on both). Along the softest vibration, return is near-certain in every
+third. A saddle with a sharply curved reaction mode tolerates less error along that
+mode -- information about the surface, not about the distance of a guess from the
+reference.
 
 The anisotropy could still be an artifact of the semi-empirical surface. We
 tested that directly, repeating the experiment at the working level of theory:
@@ -695,30 +782,27 @@ xTB screen of Section~\ref{sec:methods-ladder} -- their AUCs differ by at most
 $0.02$: pooled over directions, $0.651$ at r$^2$SCAN-3c against $0.667$ at
 GFN2-xTB; within a fixed direction, $0.711$ against $0.723$. The semi-empirical
 surface is therefore a faithful proxy here, and the larger xTB sample can carry
-the statistical weight. These absolute values are lower than those quoted above,
-but only because the comparison rests on two displacements instead of four. That
-is the range effect of Section~\ref{sec:rqm} again: restricting the same xTB data
-to those two displacements moves the within-direction AUC from $0.831$ to
-$0.709$.
+the statistical weight. These absolute values are lower than those quoted above
+because the comparison rests on two displacements instead of four: restricting the
+same xTB data to those two displacements moves the within-direction AUC from
+$0.831$ to $0.709$.
 
-Two independent routes therefore arrive at the same number. This is the
-mechanism. The ceiling is not an artifact of metric design, nor merely of RMSD's
-blindness to direction, nor of noise in the predictors: it survives an experiment
-in which all three are eliminated or controlled by construction. What remains is
-variation between reactions in how large a basin their saddle
-possesses, a property of the potential energy surface that none of the
-guess-based measures examined here accesses. Metrics saturate near AUC $0.84$
-because that is where the information these descriptors extract from a guess
-geometry is exhausted, and the best of them -- the displacement-weighted RMSD, at
-AUC $0.839$ -- already operates at that limit.
+That dependence on the set of displacements is itself a caution. An AUC computed
+on this experiment depends on which distances it spans, as the AUC on real guesses
+depends on the spread of guess quality (Section~\ref{sec:rqm}). The value of about
+$0.83$ found here is therefore not a property of the surface to be compared
+number for number with the AUC of a metric on real guesses; the first version of
+this work made that comparison, and we withdraw it. What the experiment
+establishes does not depend on the grid: at a fixed distance, the direction of the
+error relative to the curvature of the saddle changes the outcome from failure to
+success, and the reactions whose reaction mode is stiffer are less forgiving. A
+measure that sees only distance to a reference cannot capture either effect, which
+is consistent with the gain from curvature information in Section~\ref{sec:ceiling}.
 
-Observations in this work cluster by reaction: each reaction contributes two
-guesses to the $400$-guess analysis and $16$ trials to the displacement
-experiment. The binomial standard errors and the contingency test reported above
-treat trials as independent and are therefore optimistic. The direction effect is
-far too large to be produced by that dependence, but the smaller contrasts -- in
-particular the $0.033$ gap in AUC between displacement-weighted and plain
-RMSD -- should be read as provisional until reaction-level resampling is applied.
+The binomial standard errors in Fig.~\ref{fig:ladder} and the contingency test
+above treat the $16$ trials of a reaction as independent and are therefore
+optimistic; the direction effect is far too large to be produced by that
+dependence, and the AUCs above carry intervals from resampling reactions.
 
 A corollary bears on how synthetic guesses should be built. Isotropic Gaussian
 noise, the natural way to manufacture guesses of a prescribed quality, does not
@@ -748,7 +832,7 @@ converged optimization rising from ${\sim}20$ to ${\sim}32$ cycles. Third, the
 fraction of converged guesses that reach an alternative saddle rather than the
 reference one grows, from $19\%$ to $26\%$: as reactions become more
 complex, the reference TS accounts for a smaller share of the
-accessible saddles, reinforcing Section~\ref{sec:irc}. Reaction-QM is harder in
+accessible saddles (Section~\ref{sec:alt}). Reaction-QM is harder in
 two ways at once -- larger systems and heavier elements -- and this design does
 not separate them; what follows turns on whether reference similarity transfers
 as a metric, not on which of the two makes the chemistry harder.
@@ -779,33 +863,35 @@ are binomial standard errors in (b) and $95\%$ bootstrap confidence intervals in
 
 What does not change is the central negative result. Taken over the full range,
 the AUC for the deviation
-measure appears to \emph{improve} to $0.920$, which would suggest the ceiling of
-Section~\ref{sec:ceiling} had been broken. It has not. That figure is an artifact
-of range: discrimination is trivially easier when the guesses span a wide quality
+measure appears to \emph{improve} to $0.920$, which would suggest that geometric
+similarity predicts the outcome better on the harder database. It does not. That
+figure is an artifact of range: discrimination is trivially easier when the guesses span a wide quality
 range ($0.74$--$1.33$~\AA\ interquartile) than a narrow one
 ($0.25$--$0.54$~\AA). Restricting the Reaction-QM guesses to the Transition1x
 interquartile range removes the advantage entirely -- the AUC
-falls to $0.610$ ($95\%$ bootstrap confidence interval $0.42$--$0.80$, $n=53$),
+falls to $0.610$ ($95\%$ bootstrap confidence interval $0.42$--$0.80$, $n=53$),%TODO(check): confirm this interval resamples reactions, and 0.920 vs 0.925 in rqm_auc_sifix.txt
+
 statistically indistinguishable from both the Transition1x AUC of $0.730$
 ($0.66$--$0.81$) and from chance. Geometric similarity to the reference
 TS is therefore no more predictive on a harder and chemically
 broader database than on the one the conclusion was drawn from; if anything the
 mapping from deviation to outcome is itself database-dependent, so a threshold
 calibrated on one dataset does not transfer to another.
-The one result that does replicate is the predictor ordering: the bond-order
-predictor again edges out the midpoint baseline ($7\%$ vs $5\%$ success), the
-same direction and the same negligible magnitude as before.
+The predictor ordering replicates: the bond-order predictor again edges out the
+midpoint baseline ($7\%$ vs $5\%$ success), the same direction and the same
+negligible magnitude as before. The ranking of measures does not: on Reaction-QM
+the displacement-weighted RMSD ties plain RMSD, while the GFN2-xTB force and the
+reference-Hessian energy weighting are the strongest single measures
+(Section~\ref{sec:ceiling}). The controlled displacement experiment, by contrast,
+reproduces in full (Section~\ref{sec:ladder}).
 
-\subsection{The ceiling in a generative model}
+\subsection{A generative model: what best-of-$N$ reporting costs}
 \label{sec:generative}
-The predictors studied so far are deliberately simple, so the AUC $\approx 0.84$
-ceiling on predicting the optimization outcome from the guess might be a property
-of those weak, interpolation-based guesses rather than of the problem, and would
-lift for a modern machine-learned generator. We therefore repeated the analysis
-with RitS~\cite{RitS}, a recent flow-matching TS generator that takes the
-reactant and product geometries and emits a predicted saddle. We use the authors'
-released checkpoint, which is not trained on Transition1x, so our evaluation
-carries no train--test leakage. Two limitations of the tool reduce our
+The predictors studied so far are deliberately simple. To see how the same
+questions play out for a modern machine-learned generator, we repeated the
+analysis with RitS~\cite{RitS}, a recent flow-matching TS generator that takes the
+reactant and product geometries and emits a predicted saddle (checkpoint and its
+training data in Section~\ref{sec:rits-methods}). Two limitations of the tool reduce our
 coverage. It supports only the elements C, H, N, O, S, F, P, which removes $96$
 of the $200$ Reaction-QM reactions, and its bond perception from
 Cartesian input fails outright on a further $16$ Transition1x and $7$ Reaction-QM
@@ -830,28 +916,31 @@ success criterion, the deployable single draw reaches the reference saddle for
 $16\%$ (Transition1x) and $4\%$ (Reaction-QM) of reactions, while the oracle
 best-of-ten reaches it for $44\%$ and $23\%$ (Fig.~\ref{fig:generative}c;
 McNemar $p<10^{-3}$ on both, discordant pairs $54$ vs $2$ and $18$ vs $0$).
-Oracle selection roughly triples the success rate -- a gain entirely unavailable
-at prediction time.
+Oracle selection nearly triples the success rate, a gain that needs the answer.
+Part of that gain is built in: the oracle is chosen by RMSD to the reference, and
+the success criterion also uses RMSD to the reference. The connectivity label of
+Section~\ref{sec:connectivity} removes that circularity
+(Section~\ref{sec:labels}). %TODO(E2/E4): oracle vs first draw under the connectivity label.
 
-The obvious question is whether a reference-free score can recover it. We
-tried three: the consensus (medoid) sample, which requires no electronic
-structure; the lowest GFN2-xTB force, which is the deployable descriptor this
-paper recommends elsewhere; and the lowest GFN2-xTB energy. None of the three selects a sample closer to the
-reference than chance: across
-both databases the sample each picks sits at a mean rank of $4.5$--$5.7$ among
-the ten (Fig.~\ref{fig:generative}b), against a chance expectation of $5.5$ and
-the oracle's $1.0$; the consensus sample is marginally better than chance and the
-energy and force selectors are not. We did not optimize the selected samples, so
-this establishes that the selectors cannot reproduce the oracle's proximity to
-the reference, not that they cannot reproduce its downstream success -- a
-distinction this paper's own argument demands, and one that requires DFT
-optimizations. What can be said is that the near-threefold best-of-$N$ advantage
-lives in knowing which sample is
-closest to an answer one does not have, and that no cheap proxy we tried stands
-in for that knowledge. The information ceiling of Section~\ref{sec:ceiling} thus reappears for
-a modern generator in a sharper form -- as a selection problem -- and it cautions
-that best-of-$N$ scores in the generative-TS literature overstate deployable
-performance by roughly a factor of three.
+The practical question is whether a rule that does not use the reference recovers
+part of the gain. We tested three -- the medoid sample, close to the median rule
+GoFlow uses~\cite{GoFlow}; the sample with the lowest GFN2-xTB force; and the sample
+with the lowest GFN2-xTB energy -- first by where their picks rank in distance to
+the reference, then by optimizing the picks at r$^2$SCAN-3c. By distance, none
+picks a sample much closer to the reference than chance: across both databases the
+sample each picks sits at a mean rank of $4.5$--$5.7$ among the ten
+(Fig.~\ref{fig:generative}b), against a chance expectation of $5.5$ and the
+oracle's $1.0$. Distance to the reference, however, is the quantity this paper
+shows to be an incomplete guide to the outcome, so the decisive test is the
+optimization itself.
+%TODO(E2): results paragraph from docs/revision/e2_selectors.json.
+\textbf{[pending: r$^2$SCAN-3c success of the medoid, lowest-force and lowest-energy
+picks against the first draw (exact McNemar, Holm-corrected over three rules), on
+$184$ Transition1x and $97$ Reaction-QM reactions; the fraction of the oracle gap
+each closes; and the same comparison under the connectivity label.]}
+With $184$ reactions, a rule that raised success from $16\%$ to about $28\%$ would
+be detected with $80\%$ probability; smaller gains would read as inconclusive, not
+as absent.
 
 \begin{figure}[htbp]
 \centering
@@ -861,144 +950,84 @@ stochastic: for each Transition1x reaction (sorted by median), ten draws span a
 wide range; the oracle best (blue) sits far below the single draw (orange).
 (b) Mean rank of the sample chosen by each reference-free selector, out of ten
 ($1=$ best); every deployable selector lands near the chance line, only the
-oracle (min RMSD to the reference) reaches $1$. (c) Optimized at r$^2$SCAN-3c, the
-oracle best-of-ten roughly triples the deployable single-draw success on both
-databases; the reference-free selections were not optimized and do not appear
-here.}
+oracle (min RMSD to the reference) reaches $1$. (c) Optimized at r$^2$SCAN-3c:
+success of the single draw, of the three reference-free picks, and of the oracle
+best of ten, on both databases. %TODO(fig): regenerate panel c with the three selectors
+}
 \label{fig:generative}
 \end{figure}
-
-\subsection{The nature of the alternative saddles}
-\label{sec:irc}
-We attempted to classify each alternative saddle by computing its
-IRC at r$^2$SCAN-3c and identifying the two endpoints
-(after a short GFN2-xTB relaxation of the frequently truncated IRC endpoints).
-Reference-TS controls, whose IRCs must connect their reactant and
-product, validated the endpoint extraction ($6/6$). Symmetry-equivalent artifacts
-(energy within $4.8$~kJ\,mol$^{-1}$ of the reference) account for $\sim 13\%$ of the
-alternative saddles and were removed.
-
-However, assigning the remaining endpoints to a chemical species proved
-not robust. Four reasonable identity criteria -- covalent adjacency
-graph, InChI~\cite{Heller2015}, graph isomorphism as implemented in RMG (as used by the Automated Rate Calculator,
-ARC~\cite{ARC}), and canonical SMILES~\cite{Weininger1988} -- returned between
-$6\%$ and $91\%$ ``same reaction'' on the identical set of endpoints. The spread
-is not noise between near-equivalent tests. Holding the perception step fixed --
-the same reactive-bond graph on the same relaxed endpoints -- and varying only
-what is demanded of it reproduces most of it: requiring the two endpoints to
-reproduce the reference reactant and product \emph{as a pair} scores $6\%$, while
-asking only whether each endpoint resembles \emph{either} of them scores $88\%$.
-The criterion, not the chemistry, sets the answer.
-
-Manual inspection identified three specific algorithmic blind spots behind that
-sensitivity, all aggravated by the open-shell character of many Transition1x
-species. First, \emph{radical-center and multiplicity assignment} is not
-consistent across two geometries of the same molecule: perception routines placed
-unpaired electrons on different atoms and returned different multiplicities for a
-species and its own relaxed copy. Second, \emph{resonance-structure selection} is
-arbitrary -- a delocalized radical is represented by one of several equivalent
-Kekul\'e/resonance forms, and graph isomorphism over Lewis structures then
-declares two forms of the same species distinct, while canonical SMILES and InChI
-do not, unless resonance forms are generated and filtered
-first~\cite{GrinbergDana2019}. Third, \emph{path directionality} is lost: an IRC
-endpoint may relax to a conformer or tautomer of the reactant/product that the
-reference minimum does not match, and the two IRC branches occasionally invert,
-so reactant and product labels swap. The net effect is that a single species is
-repeatedly split into spurious ``intermediates'' -- the same class of artifact
-that lets automated workflows admit species which cannot
-exist~\cite{Mitnik2022}.
-
-We therefore cannot state with
-confidence whether the
-alternative saddles are concerted alternatives of the same reaction, genuine
-stepwise elementary steps, or saddles of different reactions. This is itself a
-finding: for open-shell reaction networks, even the seemingly simple question
-``did the guess find the intended reaction?'' is not answerable by current
-automated structure perception, and a robust, perception-independent connectivity
-criterion is an open problem. What we can state solidly, the foregoing
-notwithstanding, rests on energetics alone: the alternative saddles exist, are
-usually lower in energy, and are penalized by a reference-matching metric.
 
 \section{Discussion}
 
 RMSD and D-MAE measure proximity to \emph{one} recorded saddle, whereas what a
 practitioner needs is that the guess lie in the basin of attraction of \emph{a}
-valid saddle connecting reactant and product -- a topological property. The two
-notions coincide only when the reference is the unique relevant saddle, which we
-find fails roughly a third of the time. Interpolation guesses routinely optimize
-to lower-energy saddles ($77\%$ of the alternative-saddle cases) absent from
-Transition1x, so a geometrically ``wrong'' prediction frequently reaches a more
-stable TS. Benchmarking against a single reference therefore rewards a model for
-reproducing the database's particular saddle choice rather than for locating a
-valid, possibly lower-energy, saddle -- even though, for these open-shell endpoints, we
-cannot robustly determine whether each lower saddle belongs to the same reaction,
-a stepwise variant, or a different one (Section~\ref{sec:irc}).
+valid saddle connecting reactant and product. On the two databases studied here,
+proximity predicts that outcome usefully but incompletely: the geometric measures
+level off between AUC $0.76$ and $0.84$ on Transition1x, and adding curvature
+information -- from a cheap semi-empirical Hessian at the guess, or from the
+reference saddle's own Hessian -- raises discrimination on at least one database.
+The controlled displacement experiment explains why distance alone falls short:
+at a fixed distance the outcome depends on the direction of the error relative to
+the saddle's curvature, and reactions with a stiffer reaction mode tolerate less
+error along it. These are statements about the guesses, optimizer and databases
+we studied; the particular values will differ for other chemistry, other
+optimizers and other levels of theory.
 
-The mechanism lies in the optimizer. A quasi-Newton saddle-point optimizer only
-ever sees the local Hessian; from a
-given guess it walks to whichever saddle the local curvature indicates, which need
-not be the closest in RMSD nor the reference. This is why none of the guess
-geometry functions we tested predicts success beyond AUC $\approx 0.84$: the
-outcome is governed by the surface more than by the guess. The controlled-displacement experiment makes this
-concrete -- direction at fixed distance swings the outcome from $33\%$ to $98\%$,
-and even the direction-controlled ceiling matches the best real metric -- so the
-saturation is an information limit, not a modeling artifact.
+The saddles counted as failures are mostly not what a lower energy might suggest.
+Most are conformational saddles a few kJ\,mol$^{-1}$ above two conformers of the
+reactant or product, and their large distance below the reference saddle reflects
+that they belong to a much easier process, not that they are better transition
+states for the reaction. Only about one in seven connects the intended reactant
+and product. Energy comparisons between a predicted and a reference saddle are
+therefore meaningful only after connectivity has been checked; reporting a lower
+energy as a discovery, without an IRC, risks crediting a rotation. The same check
+cuts the other way: a reference-matching metric scores as errors the saddles that
+do connect the intended species. A connectivity criterion avoids both errors and
+needs no reference structure.
 
-For generative models the ceiling reappears as a selection problem.
-A stochastic generator can place a good saddle among its samples far more often
-than any single draw suggests: for RitS the oracle best of ten roughly triples
-the deployable success rate. But choosing that sample requires the reference, and
-none of the reference-free scores we tried -- consensus, xTB force, xTB energy --
-selects better than chance. This is the sampling-power/scoring-power split that
-structure-based drug design formalized a decade ago~\cite{Wang2016,CASF2016}:
-generating a good candidate somewhere in the top-$N$ is a different, easier problem
-than ranking it first without an oracle, and the gap between them is a general
-bottleneck of generative models, not a quirk of RitS. Best-of-$N$ evaluation
-therefore measures the wrong quantity: it credits a model for a sample it cannot
-identify without the answer, and overstates deployable performance by about
-threefold. The figure to report is the expected quality of a single draw, or
-of a draw selected by a genuinely reference-free rule. The distinction grows more
-consequential as these generators are handed to autonomous agents that construct
-kinetic models without a human in the loop~\cite{GrinbergDana2026b}, since such a
-pipeline has no reference against which to recognize the good draw.
+For generative models the question becomes one of selection. A stochastic
+generator can place a good saddle among its samples far more often than a single
+draw suggests: for RitS the oracle best of ten nearly triples the single-draw
+success rate. Choosing that sample, however, needs the reference.
+%TODO(E2): one or two sentences on what the reference-free rules recovered at r2SCAN-3c.
+\textbf{[pending: whether the medoid, force and energy rules recover any of the gain at
+r$^2$SCAN-3c.]} This is the split between sampling power and scoring power that
+structure-based drug design formalized a decade ago~\cite{Wang2016,CASF2016}, and
+GoFlow's authors made the same argument for transition states when they chose a
+reference-free median rule and set best-of-$N$ figures aside~\cite{GoFlow}; our
+contribution is to measure the gap at density-functional level. The distinction
+grows more consequential as these generators are handed to autonomous agents that
+construct kinetic models without a human in the loop~\cite{GrinbergDana2026b},
+since such a pipeline has no reference against which to recognize the good draw.
 
-Four changes to evaluation practice follow. Report convergence rate and IRC
-connectivity rather than
-RMSD/D-MAE; score against any valid reactant$\rightarrow$product
-saddle rather than a single reference; for stochastic generators, report
-single-draw or reference-free-selected quality rather than oracle best-of-$N$; and
-explore topological or energy-derivative-free training objectives -- a force-norm
-or saddle-character penalty, for instance -- that reward residence in a
-saddle basin over proximity to a particular geometry. For a cheap convergence
-proxy at scale, a GFN2-xTB force descriptor on the guess is about as informative
-as oracle RMSD and needs no reference structure.
+Three changes to evaluation practice follow. Report convergence and IRC
+connectivity -- checked against the bond graphs of the intended reactant and
+product, which needs no reference saddle and avoids the ambiguities of species
+perception -- alongside or instead of RMSD and D-MAE. For stochastic generators,
+report the success of a single draw or of a stated reference-free selection rule,
+not the best of $N$ chosen with the reference. Where a geometric score is needed
+for screening at scale, give confidence intervals that resample reactions, and
+consider adding a semi-empirical force or curvature descriptor of the guess, which
+needs no reference structure and carried information the geometric measures lack.
 
 \section{Conclusion}
-Geometric similarity to a reference TS does not predict whether a
-predicted geometry is useful: every geometry metric saturates in a narrow band
-below AUC $0.84$,
-and a large share of apparent failures are lower-energy saddles the reference
-database omits and the metric penalizes. A controlled experiment locates the
-cause. At a fixed distance from the saddle the outcome varies from $33\%$ to
-$98\%$ depending only on the direction of displacement, so distance cannot
-determine convergence; yet once direction is also controlled the ceiling
-persists at AUC $\approx 0.83$, and the effect reproduces at r$^2$SCAN-3c. The
-saturation is therefore not a deficiency of
-any particular metric but a limit on what these measures extract from a guess
-geometry: reactions differ widely in the size of the basin around their saddle,
-and none of the descriptors examined here captures that difference. This holds on a second, chemically
-broader database: once the comparison is matched for guess quality, geometric
-similarity is no more predictive there than on the database the conclusion was
-drawn from, and the mapping from deviation to outcome does not transfer between
-the two. The same limit constrains a state-of-the-art generative model: its
-oracle best-of-$N$ score, roughly triple its deployable single-draw success,
-rests on a proximity to the reference that no reference-free rule we tried can
-identify, so reported best-of-$N$ figures do not reflect what a user obtains. TS prediction should be
-benchmarked by surface behavior -- convergence, and where determinable,
-connectivity -- not by Cartesian distance, and generative models by the quality of
-a single or reference-free-selected draw rather than an oracle best-of-$N$. That
-determining connectivity is itself hard for open-shell reaction networks only
-strengthens the case that geometric distance is the wrong yardstick.
+How close a guess lies to a reference transition state predicts whether it will
+optimize to that saddle, but only in part. On Transition1x the geometric measures
+we tested reach AUC $0.76$--$0.84$; a displacement-weighted RMSD is the best of them
+there but ties plain RMSD on Reaction-QM, and curvature information, from the
+surface at the guess or at the reference saddle, adds to what geometry provides. A
+controlled experiment shows why: at a fixed distance, the direction of the error
+relative to the curvature of the saddle decides between return and escape, and
+saddles with a stiffer reaction mode are less forgiving, on both databases and at
+both levels of theory tested. Most saddles that a reference-matching metric counts
+as failures are conformational saddles far below the reference; only about one in
+seven connects the intended reactant and product, so lower energy alone is not
+evidence of a better transition state. For a flow-matching generator, oracle
+best-of-ten selection nearly triples single-draw success;
+\textbf{[pending: what reference-free selection recovers]}.
+Transition-state predictions should be judged by whether they optimize to a saddle
+that connects the intended reactant and product, and stochastic generators by the
+quality of a single draw or a reference-free pick.
 
 \section*{Acknowledgments}
 This research was supported by the Boeing--Technion SAF Innovation Center funded
@@ -1092,7 +1121,7 @@ Here $d_{\mathrm{graph}}$ is the bond-count distance in the reactant covalent
 graph and $\tau=2$ (bonds, and \AA\ respectively). Only the displacement
 weighting~\eqref{eq:dispw} is free of both a decay constant and an explicit
 reactive-atom set, which is the sense in which it is called parameter-free; it is
-the measure that reaches AUC $0.839$.
+the measure that reaches AUC $0.838$ (Table~\ref{tab:weights}).
 
 \subsection{Distance-matrix measures}
 With $D_{ij}=\lVert\mathbf{x}_i-\mathbf{x}_j\rVert$ (rotation- and
@@ -1168,8 +1197,12 @@ F_{\mathrm{rms}} = \sqrt{\tfrac{1}{3N}\textstyle\sum_{i,\alpha}F_{i\alpha}^{2}},
 \qquad
 \Delta E_{\uparrow} = E^{g}-\max\bigl(E^{R},E^{P}\bigr),
 \end{equation}
-together with $\Delta E_{gR}=E^{g}-E^{R}$ and $\Delta E_{gP}=E^{g}-E^{P}$. The
-force norm reported in Table~\ref{tab:auc} is $F_{\max}$. The deployable random
+together with $\Delta E_{gR}=E^{g}-E^{R}$ and $\Delta E_{gP}=E^{g}-E^{P}$. These
+enter the deployable random forest of the main batch (Fig.~\ref{fig:dist}c shows
+$F_{\mathrm{rms}}$). The force in Table~\ref{tab:auc}, recomputed for all $520$
+guesses with the curvature descriptors, is the per-atom maximum
+$F_{\mathrm{atom}}$ defined below; on the main batch it gives AUC $0.787$ against
+$0.782$ for $F_{\max}$. The deployable random
 forest additionally uses reference-free geometric features: $\text{RMSD}(g,R)$,
 $\text{RMSD}(g,P)$, their absolute difference, $\text{RMSD}(R,P)$, the
 corresponding D-MAEs, $N$, and the fraction of interatomic distances of the guess
@@ -1177,6 +1210,42 @@ lying outside the interval spanned by the endpoints,
 $\lvert\{(i,j): D^{g}_{ij}\notin[\min(D^{R}_{ij},D^{P}_{ij})-\epsilon,
 \max(D^{R}_{ij},D^{P}_{ij})+\epsilon]\}\rvert / \binom{N}{2}$ with
 $\epsilon=0.1$~\AA.
+
+\subsection{Curvature descriptors at the guess}
+With $\mathbf{g}$ the GFN2-xTB gradient at the guess and $\mathbf{H}$ its Cartesian
+Hessian (central differences of analytic gradients, step $0.005$~\AA,
+symmetrized), let $\mathbf{P}=\mathbf{I}-\mathbf{Q}\mathbf{Q}^{\mathsf T}$ project out
+the six translations and rotations ($\mathbf{Q}$ an orthonormal basis of them), and
+let $\lambda_1\le\lambda_2\le\dots$ and $\mathbf{u}_1,\mathbf{u}_2,\dots$ be the
+eigenvalues and eigenvectors of $\mathbf{P}\mathbf{H}\mathbf{P}$ on the remaining
+$3N-6$ directions. The descriptors are
+\begin{gather}
+n_{-} = \lvert\{k:\lambda_k<-0.01~\text{eV\,\AA}^{-2}\}\rvert,\qquad
+\lambda_{\min}=\lambda_1,\qquad
+o_{RP} = \frac{\lvert\mathbf{u}_1\cdot\boldsymbol{\Delta}_{RP}\rvert}{\lVert\boldsymbol{\Delta}_{RP}\rVert},\qquad
+g_{1}=\lvert\mathbf{g}\cdot\mathbf{u}_1\rvert,
+\end{gather}
+where $\boldsymbol{\Delta}_{RP}$ is the product minus the reactant, both
+Kabsch-superposed onto the guess; the first partitioned-rational-function step
+length $s_{\mathrm{P\text{-}RFO}}$, which maximizes along $\mathbf{u}_1$ and minimizes
+along all other modes; and the force descriptor of Table~\ref{tab:auc},
+$F_{\mathrm{atom}}=\max_i\lVert\mathbf{F}_i\rVert$, the largest per-atom force norm.
+For the AUCs, $\lambda_{\min}$ and $o_{RP}$ enter with their sign reversed, so that a
+larger value predicts failure for every descriptor; the orientation was fixed before
+any AUC was computed.
+
+\subsection{Energy-weighted error}
+Let $\nu_k$ and $\mathbf{u}^{\ddagger}_k$ be the frequencies and mass-weighted normal
+modes of the reference saddle ($k$ over the $3N-6$ vibrations, with the imaginary
+frequency entering through $\nu_k^2>0$), and $\mathbf{q}=\mathbf{M}^{1/2}
+\boldsymbol{\delta}_M$ the mass-weighted error of the guess after superposition in the
+mass metric. With $c_k=\mathbf{u}^{\ddagger}_k\cdot\mathbf{q}$,
+\begin{equation}
+E_w=\sum_{k}\nu_k^{2}\,c_k^{2},
+\end{equation}
+the harmonic energy the error would carry on the reference saddle's quadratic
+surface if every curvature counted as positive. It needs the reference saddle and
+its Hessian.
 
 \subsection{Success and the area under the ROC curve}
 A guess is a \textit{success} if the saddle optimization converges, the resulting
