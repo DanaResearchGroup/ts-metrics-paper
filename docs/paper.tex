@@ -9,8 +9,8 @@
 \usepackage[hidelinks]{hyperref}
 \setlength{\epigraphwidth}{0.72\textwidth}
 
-\title{\textbf{The RMSD ceiling: an information limit on geometry-based
-transition-state metrics}}
+\title{\textbf{Similarity to a reference transition state as a predictor of
+saddle-point optimization outcome}}
 \author[1,3]{Kfir Kaplan\thanks{kfir.k4@gmail.com}}
 \author[1,2,3]{Alon Grinberg Dana\thanks{Corresponding author: alon@technion.ac.il}}
 \affil[1]{Wolfson Department of Chemical Engineering, Technion -- Israel Institute of Technology, Haifa 3200003, Israel}
@@ -30,38 +30,37 @@ unreliable proxies for the quantity a practitioner actually needs: whether a
 predicted geometry optimizes to a genuine TS at a target level of density
 functional theory. We optimized $520$ interpolation-based guesses for $260$ reactions from the
 Transition1x database~[Schreiner M., Sci.\ Data 2022, 9, 779] at the r$^2$SCAN-3c
-level. Every geometry-based quality measure -- Kabsch-aligned RMSD, D-MAE,
-a reaction-coordinate projection, and cheap semi-empirical descriptors --
-saturates in a narrow band of the area under the receiver-operating-characteristic
-curve (AUC), $0.77$--$0.84$, for predicting optimization success, and $18\%$ of
-guesses within $0.28$~\AA\ of the reference fail nonetheless.
+level. The whole-structure geometric measures we tested -- Kabsch-aligned RMSD,
+D-MAE and their weighted variants -- predict optimization success with
+an area under the receiver-operating-characteristic curve (AUC) between $0.76$ and
+$0.84$, with reaction-level $95\%$ confidence intervals about $\pm0.05$ wide. An
+RMSD weighted by each atom's displacement between reactant and product is the best
+of them (AUC $0.84$, interval $0.79$--$0.88$) and is significantly better than plain
+RMSD on Transition1x, but not on a second database, Reaction-QM, where the two tie.
+Semi-empirical (GFN2-xTB) curvature descriptors of the guess, which need no
+reference structure, are individually weaker but carry information the geometric
+measures lack: combining the two kinds raised the cross-validated AUC from $0.83$
+to $0.86$ on Transition1x, an exploratory result that was not conclusively
+confirmed on Reaction-QM.
 
-Many of those ``failures'' are not failures at all: $38\%$ converge to a genuine
-but different first-order saddle point, and $77\%$ of those lie lower in energy
-than the reference (median difference $\sim 131$~kJ\,mol$^{-1}$) -- genuine
-alternative first-order saddles that a reference-matching metric penalizes as
-errors, though
-current automated structure perception cannot reliably tell which reaction each
-one belongs to. A controlled experiment identifies the cause. Displacing each
-reference saddle by a prescribed distance along different directions changes the
-probability of recovering it from $33\%$ to $98\%$, so distance alone cannot
-determine the outcome; yet once direction is held fixed as well, the ceiling
-persists at AUC $\approx 0.83$. The saturation is therefore an information
-ceiling, not a shortcoming of any metric: the best geometric measure we construct,
-a parameter-free displacement-weighted RMSD, already operates at that limit.
+Many guesses counted as failures by the reference criterion converge to a different
+first-order saddle. Following each such saddle downhill by an intrinsic reaction
+coordinate and optimizing both ends at r$^2$SCAN-3c shows that most ($47$ of $86$)
+connect two conformers of the reactant or of the product rather than a competing
+reaction, which is why they lie far below the reference saddle; only $13$ connect
+the intended reactant and product. A controlled experiment shows why distance from the
+reference cannot determine the outcome on its own: at a fixed distance from the
+saddle, the chance of the optimizer returning to it ranges from $33\%$ to $98\%$
+with the direction of the displacement, and falls with the stiffness of the
+reaction mode.
 
-The conclusions replicate on a second, chemically broader database, and on a
-state-of-the-art flow-matching generator, where oracle best-of-$N$ selection
-roughly triples the deployable single-draw success rate yet no reference-free
-score we tried picks the good sample, so reported best-of-$N$ figures overstate
-what a user obtains. Two consequences follow. A cheap GFN2-xTB force descriptor evaluated on
-the guess predicts convergence about as well as oracle RMSD and requires no
-reference structure -- useful precisely because the ceiling leaves little room
-for a better one. And the field needs a change of yardstick: judging a predicted TS by
-whether it optimizes to any valid reactant-to-product saddle rather than by its
-RMSD to a single reference, and, for stochastic generators, reporting the quality
-of a single draw or a reference-free-selected one rather than an oracle
-best-of-$N$.
+For a flow-matching generator (RitS), picking the sample closest to the reference
+among ten nearly triples the success rate of a single draw, but that pick needs the
+answer. %TODO(E2): one sentence on the DFT outcome of the reference-free selectors.
+\textbf{[pending: success of samples picked without the reference]}. We recommend
+that predicted transition states be judged by whether they optimize to a saddle
+connecting the intended reactant and product, and stochastic generators by a single
+draw or a reference-free pick rather than the best of $N$ chosen with the reference.
 \end{abstract}
 
 \section{Introduction}
@@ -81,28 +80,49 @@ interatomic-distance matrix (D-MAE).
 
 Evaluation practice across this body of work is uniform in kind: the metric is
 almost always geometric, either a Cartesian RMSD to the reference saddle or the
-D-MAE. Which one a paper reports tracks its training data. Models trained on
-Transition1x headline a median RMSD to the held-out reference -- $0.08$~\AA\ for
-OA-ReactDiff~\cite{Duan2023} and $0.053$~\AA\ for ReactOT~\cite{ReactOT} -- and
-RitS~\cite{RitS} reports the lowest median of any generator evaluated on it. Models
-trained on the earlier Grambow and RDB7 reaction sets, such as TSDiff~\cite{TSDiff}
-and GoFlow~\cite{GoFlow}, instead report the D-MAE or the coverage of their draws.
+D-MAE. These models draw on one family of reactions. Grambow and co-workers
+enumerated reactions of small organic molecules from the GDB-7 set and located their
+saddles at density-functional level~\cite{Grambow2020}; Transition1x recomputed
+reaction paths for these reactions by nudged-elastic-band searches at the
+$\omega$B97x/6-31G(d) level~\cite{Schreiner2022}, and RDB7~\cite{Spiekermann2022} is the re-optimized
+release of the Grambow set. Which metric a paper reports tracks which version it
+trains on. Models trained on Transition1x headline a median RMSD to the held-out
+reference -- $0.08$~\AA\ for OA-ReactDiff~\cite{Duan2023} and $0.053$~\AA\ for
+ReactOT~\cite{ReactOT} -- and RitS~\cite{RitS} reports the lowest median of any
+generator evaluated on it. Models trained on the Grambow set or RDB7, such as
+TSDiff~\cite{TSDiff} and GoFlow~\cite{GoFlow}, report the D-MAE, and TSDiff also the
+coverage of its draws.
 
-Many of these works already look past pure geometry. OA-ReactDiff pairs its
-generator with a confidence model that flags unreliable predictions, and both it
-and ReactOT report barrier errors of a few kcal\,mol$^{-1}$ with respect to their own
-DFT reference barriers -- a measure of geometric fidelity to that reference, not of
-thermochemical accuracy. TS-GCN~\cite{TSGCN},
-TSDiff, and GoFlow each validate a fraction of their guesses physically, optimizing
-them to a saddle and checking that it connects the intended reactant and product.
-TSDiff and GoFlow even report that some of their apparent ``errors'' are saddles
-lower in energy than the reference.
+Several of these works already look past pure geometry, and two of them anticipate
+parts of the present study. OA-ReactDiff pairs its generator with a confidence model
+that flags unreliable predictions, and both it and ReactOT report barrier errors of
+a few kcal\,mol$^{-1}$ with respect to their own DFT reference barriers -- a measure
+of geometric fidelity to that reference, not of thermochemical accuracy. TSDiff
+optimized eight samples for each of $1{,}197$ test reactions and found that $97\%$
+reached a first-order saddle, that most distinct saddles differed from the
+reference, and that an IRC run on one sample per reaction connected the intended
+reactant and product in $83\%$ of reactions ($91\%$ after excluding reactions whose
+own reference saddle failed the same test). It also reported $309$ IRC-validated
+saddles more than $0.1$~kcal\,mol$^{-1}$ below the reference, typically other
+conformations of the same transition state. GoFlow optimized its predictions for
+$300$ test reactions and verified the IRC endpoints of $80\%$ of the resulting
+saddles against the intended species. It also chose, by design, a reference-free
+rule for picking one prediction from its samples -- the sample closest to the median
+geometry -- and argued that the best of several samples, chosen with the reference,
+is an optimistic figure a user cannot reproduce.
+
+What these studies do not test is the premise of the geometric metric itself:
+whether a guess that is closer to the reference is more likely to optimize to a
+usable saddle, how much of the outcome such closeness can predict, and what the
+saddles that the metric scores as errors actually are. Nor has the cost of
+best-of-$N$ reporting been measured at density-functional level against
+reference-free selection rules, including the median rule GoFlow uses.
 
 Yet every headline score is still measured against a single reference saddle, and
 that reference is easy to over-trust. The Transition1x saddles were located by
 nudged-elastic-band searches at the $\omega$B97x/6-31G(d) level~\cite{Schreiner2022},
 and none is guaranteed to be the lowest-energy saddle between its endpoints, or
-even the only one. Broader datasets reinforce the point: RDB7~\cite{Grambow2020} and
+even the only one. Broader datasets reinforce the point: RDB7~\cite{Spiekermann2022} and
 RGD1~\cite{Zhao2023} span far more chemistry and tabulate full distributions of
 barrier heights, so any one collection samples only a slice of the accessible
 saddles. Its energetic coverage reflects how the dataset was built, not the
@@ -117,8 +137,8 @@ every prediction during model development. Machine-learned
 Hessians~\cite{Yuan2024} and reactive interatomic potentials~\cite{Busk2023}
 lower this cost but do not remove the need for a target-level verification. A
 cheap geometric distance to a stored reference is an attractive surrogate. Implicit in its use is
-an assumption that, to our knowledge, has never been tested directly: that a higher
-similarity to the reference implies a more useful guess, i.e., one that is
+an assumption that the validation studies above support only indirectly: that a
+higher similarity to the reference implies a more useful guess, i.e., one that is
 more likely to converge to a valid TS under a standard saddle-point optimizer.
 
 An analogous reckoning has already taken place in structure-based drug design,
@@ -141,34 +161,62 @@ without already knowing the answer. Beneath the choice of error metric lies the
 following question: when the reference is only one of the many valid saddles a
 reaction can admit, does a guess's resemblance to that single structure tell us
 whether it is useful at all?
-The field has thus already begun to look past pure geometry; what it lacks is a
-demonstration of whether geometric similarity is merely incomplete or
-fundamentally bounded, and of what a criterion should measure once it is.
-We provide both -- and, for evaluations that must remain geometric, identify the
-strongest such metric: a parameter-free displacement-weighted RMSD that reaches
-the ceiling the standard RMSD and D-MAE fall short of.
+
+We answer in four parts. First, we measure how well each geometric measure, and a
+set of semi-empirical curvature descriptors that need no reference, predicts the
+optimization outcome, with confidence intervals that resample whole reactions.
+Second, we determine what the saddles counted as failures are, by following each
+downhill to its two minima. Third, a controlled displacement experiment, in which
+distance and direction from the saddle are set by construction, shows why distance
+alone cannot determine the outcome. Fourth, for a flow-matching generator, we
+optimize samples picked with and without the reference at density-functional level
+to measure what best-of-$N$ reporting costs. Throughout, the conclusions are drawn
+for the two databases studied; we do not claim that the values we find hold for
+other chemistry, optimizers or levels of theory.
 
 \section{Methods}
 
 \subsection{Data and reference}
 We used the Transition1x database~\cite{Schreiner2022} of reactant, product and
-TS geometries (originally at the $\omega$B97x/6-31G(d) level). To
-obtain an internally consistent reference at our working level, we re-optimized
-each Transition1x TS at the r$^2$SCAN-3c composite DFT
-level~\cite{Grimme2021} (ORCA~6.0.0~\cite{Neese2025}). The set comprised $260$
-reactions ($520$ guesses); $259/260$ reference saddles converged, all with exactly
-one imaginary vibrational frequency, confirming genuine first-order saddle points.
-Reactants and products were likewise optimized at r$^2$SCAN-3c to
-define the minima used for connectivity. Areas under the curve
-(Tables~\ref{tab:weights} and~\ref{tab:auc}, Fig.~\ref{fig:ceiling}) are reported
-on the $200$-reaction batch ($400$ guesses) for which the complete descriptor set,
-including the semi-empirical force and energy, was computed; the alternative-saddle census
-(Section~\ref{sec:alt}) used all $260$ reactions ($520$ guesses).
+TS geometries (originally at the $\omega$B97x/6-31G(d) level; the published HDF5
+file, downloaded on 11 July 2026, whose complete data group holds $8{,}938$
+reactions). Reactions were drawn in two batches, each uniformly at random
+and without regard to the database's own training, validation and test split: a
+pilot batch of $60$ reactions (random seed $100$) and a main batch of $200$
+reactions (random seed $200$), drawn independently, so that $3$ reactions fall in
+both. To obtain an internally consistent reference at our working level, we
+re-optimized each Transition1x TS at the r$^2$SCAN-3c composite DFT
+level~\cite{Grimme2021} (ORCA~6.0.0~\cite{Neese2025}). The two batches comprise
+$260$ reaction entries ($257$ distinct reactions) and $520$ guesses; $259/260$
+reference saddles converged, all with exactly one imaginary vibrational frequency,
+confirming genuine first-order saddle points. Reactants and products were likewise
+optimized at r$^2$SCAN-3c to define the minima used for connectivity. Unless
+stated otherwise, results are reported over all $520$ guesses. The one exception is
+the deployable random forest of Section~\ref{sec:ceiling}, whose GFN2-xTB energy
+features were computed for the main batch only ($400$ guesses).
+
+\paragraph{Statistics.} Each reaction contributes two guesses, so guesses are not
+independent. Every confidence interval on an AUC, or on a difference between two
+AUCs computed on the same guesses, is a $95\%$ percentile interval from $2{,}000$
+bootstrap resamples of whole reactions: a resampled reaction brings both its
+guesses, and a reaction present in both batches is one unit. Every random forest is
+evaluated by five-fold cross-validation with the folds split by reaction
+(scikit-learn \texttt{GroupKFold}), so that the two guesses of a reaction never sit
+on both sides of a split; the forests use $500$ trees and otherwise default
+hyperparameters, fixed before any result was seen, and we report the mean and
+standard deviation over the five folds. The analysis plan for the experiments
+added in revision -- curvature descriptors, density-functional optimization of
+samples picked without the reference, and IRC connectivity -- was written down,
+with its decision rules, before their outcomes were computed, and is part of the
+data archive.
 
 To test generalization beyond first-row organic chemistry, we repeated the whole
 protocol on a second database, Reaction-QM~\cite{ReactionQM2026}. We used only its
-density-functional-optimized subset (B3LYP-D3/TZVP), from which we sampled $200$
-unimolecular reactions; these contain second- and third-row elements absent from
+density-functional-optimized subset (B3LYP-D3/TZVP). Its reactions were shuffled
+with a fixed random seed %TODO(Kfir): confirm the seed passed to bench/sample_reactionqm.py
+and the first $200$ that met four conditions were kept: one reactant and one
+product, at most $22$ atoms, only the elements H, C, N, O, F, Si, P, S and Cl, and a
+singlet reactant. These contain second- and third-row elements absent from
 Transition1x. All geometries were re-optimized at r$^2$SCAN-3c exactly as above, so
 the two databases were compared at an identical working level and under an
 identical success criterion. Results are reported in Section~\ref{sec:rqm}.
@@ -204,9 +252,21 @@ learned models; they are cheap, transparent sources of realistic guesses.
 From each guess we ran a TS optimization with analytic Hessians
 (ORCA \texttt{OptTS}) followed by a vibrational analysis. A guess was counted a
 \textit{success} if the optimization converged, the result had exactly one
-imaginary frequency, and its Kabsch-aligned RMSD to the reference saddle was below
-$0.3$~\AA. Optimization cost was recorded as the number of geometry cycles and the
-wall-clock time.
+imaginary frequency (a frequency counts as imaginary below $-50$~cm$^{-1}$), and its
+Kabsch-aligned RMSD to the reference saddle was below $0.3$~\AA. The threshold
+hardly matters: optimized structures are either within $0.1$~\AA\ of the reference
+saddle or far from it, so the success rate is $54\%$ at every threshold from $0.10$
+to $0.35$~\AA\ and $57\%$ at $0.50$~\AA, and the AUC of every measure in
+Table~\ref{tab:auc} changes by at most $0.01$ over that range (Supplementary
+Table~S1). %TODO(SI): sweep table from docs/revision/stats_t1x_curv.json["sweep"]
+Optimization cost was recorded as the number of geometry cycles and the wall-clock
+time.
+
+Because this definition needs the reference saddle, we also used a label that does
+not. A guess is \textit{connected} if its optimization converged to a structure with
+exactly one imaginary frequency whose IRC (Section~\ref{sec:connectivity}) leads, at
+its two ends, to the bonding patterns of the intended reactant and product. The
+two labels are compared in Section~\ref{sec:alt}.
 
 \subsection{Metrics and their evaluation}
 \label{sec:metrics}
@@ -217,7 +277,15 @@ un-normalized root-square deviation; and a reactive-atom-only RMSD) and
 deployable descriptors requiring only the guess and the reactant/product
 (the GFN2-xTB force norm on the guess, and its energy relative to the endpoints).
 GFN2-xTB~\cite{Bannwarth2019} denotes the second-generation geometry-, frequency- and non-covalent-
-interaction-parametrized semi-empirical tight-binding method. Every measure used in
+interaction-parametrized semi-empirical tight-binding method. To ask whether the
+local shape of the surface at the guess carries information that its geometry does
+not, we also computed the GFN2-xTB Hessian at every guess (central finite
+differences of analytic gradients, step $0.005$~\AA, with the six translations and
+rotations projected out) and derived five curvature descriptors from it: the number
+of negative eigenvalues, the lowest eigenvalue, the overlap of the lowest-eigenvalue
+mode with the reactant-to-product displacement, the gradient component along that
+mode, and the length of the first partitioned-rational-function step a saddle-point
+optimizer would take. These need no reference structure. Every measure used in
 this work is defined mathematically in Appendix~\ref{app:metrics}.
 
 Because the outcome is binary (\textit{success} or \textit{failure}), we quantified how well a
@@ -263,30 +331,64 @@ that splitting the batch across cluster jobs could not alter the result.
 To test whether a metric's limited ability to separate success from failure is
 specific to interpolation-based guesses, we also generated saddles with
 RitS~\cite{RitS}, a flow-matching model that predicts a TS from reactant and
-product structures. We used the released general checkpoint
-(not the Transition1x-specific one), which avoids train--test leakage on our
-Transition1x reactions; the reactant and product minima are the r$^2$SCAN-3c
-geometries used everywhere else. Because RitS is stochastic, we drew ten
-samples per reaction and kept them all. The predicted atom ordering matches the
-input, which we verified per reaction. We then optimized two of the ten samples at
-r$^2$SCAN-3c under the same success criterion as the other predictors: the first
-draw (what a single call returns) and the sample closest to the reference saddle
-(the oracle best-of-ten). Reference-free selection among the ten was evaluated with
-three scores -- the geometric medoid, the lowest GFN2-xTB force norm, and the
-lowest GFN2-xTB energy -- none of which sees the reference.
+product structures. We used the released general checkpoint rather than the one
+trained on Transition1x. According to its authors, the general checkpoint was
+trained on their own set of reactions enumerated and computed with GFN2-xTB, not on
+Transition1x; because that set is not public, we cannot rule out that it contains
+some of our reactions, and the RitS results should be read with that caveat. The
+reactant and product minima are the r$^2$SCAN-3c geometries used everywhere else.
+Because RitS is stochastic, we drew ten samples per reaction and kept them all. The
+predicted atom ordering matches the input, which we verified per reaction.
+
+We optimized at r$^2$SCAN-3c, under the same success criterion as the other
+predictors, the samples chosen by five rules: the first draw (what a single call
+returns); the sample closest to the reference saddle (the oracle best of ten, which
+needs the answer); and three rules that do not use the reference -- the medoid (the
+sample with the smallest summed RMSD to the other nine, the rule GoFlow uses in a
+slightly different form~\cite{GoFlow}), the sample with the lowest GFN2-xTB force
+norm, and the sample with the lowest GFN2-xTB energy. Where two rules chose the same
+sample, it was optimized once. Each rule was compared with the first draw by an
+exact McNemar test on the reactions both cover, with a Holm correction over the
+three reference-free rules.
 
 \subsection{Connectivity}
-For each converged alternative saddle we computed the IRC -- the
-minimum-energy descent path in both directions. IRC runs frequently
-terminated before reaching a minimum, so each endpoint was relaxed briefly at
-GFN2-xTB before perception. We
-identified the two endpoints by molecular-graph perception -- covalent bond graphs
-and graph isomorphism as implemented in RMG~\cite{RMGv3,RMGv4,RMGdb}, following the structure-perception approach of the
-Automated Rate Calculator (ARC)~\cite{ARC} -- restricted where possible to the
-bonds that change across the reaction so that conformational differences were
-ignored. An endpoint was labeled reactant, product, or a distinct intermediate.
-Symmetry-equivalent artifacts (energy within $4.8$~kJ\,mol$^{-1}$ of the reference saddle)
-were removed before this analysis.
+\label{sec:connectivity}
+For every converged first-order saddle -- the reference saddles, the guesses that
+reached them, and the alternative saddles -- we computed the IRC at r$^2$SCAN-3c,
+the steepest-descent path in mass-weighted coordinates in both directions, starting
+from the saddle's own Hessian (at most $100$ steps per direction). The last point of
+each direction was then optimized to a minimum at r$^2$SCAN-3c with a vibrational
+analysis (at most $200$ cycles), so that the two ends are minima at the working
+level rather than truncated path points. Each end was assigned a covalent bond graph:
+atoms $i$ and $j$ are bonded if their distance is below $1.2$ times the sum of their
+covalent radii~\cite{Cordero2008}. Because every structure of a reaction keeps the
+same atom numbering, two graphs can be compared atom by atom, with no isomorphism
+search and no assignment of radical centres or resonance forms. A saddle was then
+placed in one of five classes:
+\textit{same reaction}, if its two ends have the bond graphs of the reactant and the
+product; \textit{conformational}, if its two ends have the same bond graph as each
+other, so that the saddle interconverts two conformers; \textit{stepwise}, if one end
+has the bond graph of the reactant or product and the other a third bonding pattern;
+\textit{different reaction}, if neither end has the bond graph of the reactant or
+product and the two differ; and \textit{unresolved}, if an end could not be optimized.
+Comparing conformation-free bond graphs means that a different rotamer of the
+reactant still counts as the reactant.
+
+The classification was checked in two ways. The reference saddles, which must
+connect their reactant and product, serve as controls. In addition, two of us
+classified the $86$ alternative saddles independently and blind to the automatic
+class, by inspecting the IRC path and both optimized ends, mixed with $14$
+reference saddles as hidden controls; agreement is reported as Cohen's
+$\kappa$. %TODO(E3 manual): insert kappa and agreement once both rating sheets are in.
+
+Alternative saddles that are symmetry-equivalent copies of the reference saddle --
+the same structure with equivalent atoms relabelled -- were identified by the RMSD
+to the reference after optimal atom assignment within each element and optimal
+superposition (below $0.1$~\AA), rather than by an energy window. Six alternative
+saddles are such copies. The energy window used in the first version of this work
+($\lvert\Delta E\rvert<4.8$~kJ\,mol$^{-1}$) flagged twelve: the same six, and six
+genuinely different saddles within $3$~kJ\,mol$^{-1}$ of the reference, five of them
+other conformations of the reference transition state and one a stepwise saddle.
 
 \section{Results}
 
