@@ -15,6 +15,7 @@
 docs/*
 !docs/paper.tex
 !docs/refs.bib
+!docs/appendix_tables.tex
 !docs/paper.pdf
 
 # 4) keep only the six figures the paper actually references

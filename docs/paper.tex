@@ -258,8 +258,8 @@ Kabsch-aligned RMSD to the reference saddle was below $0.3$~\AA. The threshold
 hardly matters: optimized structures are either within $0.1$~\AA\ of the reference
 saddle or far from it, so the success rate is $54\%$ at every threshold from $0.10$
 to $0.35$~\AA\ and $57\%$ at $0.50$~\AA, and the AUC of every measure in
-Table~\ref{tab:auc} changes by at most $0.01$ over that range (Supplementary
-Table~S1). %TODO(SI): sweep table from docs/revision/stats_t1x_curv.json["sweep"]
+Table~\ref{tab:auc} changes by at most $0.01$ over that range (Appendix
+Table~\ref{tab:sweep}).
 Optimization cost was recorded as the number of geometry cycles and the wall-clock
 time.
 
@@ -757,7 +757,7 @@ both fixed, displacement does not determine the outcome, because reactions diffe
 in how far their basin extends along each direction.
 
 How far it extends along the reaction mode tracks the curvature of the saddle
-(Supplementary Table~S2). %TODO(SI): Table S2 from docs/revision/ladder_by_freq.json
+(Table~\ref{tab:ladder-nu}).
 Dividing the reactions into thirds by the magnitude of the imaginary frequency of
 their reference saddle, the return rate after a $0.20$~\AA\ step along the reaction
 mode falls from $56\%$ for the softest third ($\lvert\nu\rvert<552$~cm$^{-1}$) to
@@ -1268,6 +1268,9 @@ what makes the statistic meaningful in the controlled-displacement experiment
 pair of trials. AUC is invariant under any strictly monotone rescaling of $m$ and
 needs no decision threshold, which is why measures with incommensurable units --
 \AA ngstr\"om, bond orders, forces -- can be compared on one axis.
+
+\section{Additional tables}
+\input{appendix_tables}
 
 \bibliographystyle{unsrt}
 \bibliography{refs}
