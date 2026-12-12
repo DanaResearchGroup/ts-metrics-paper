@@ -403,10 +403,10 @@ first-order saddle at all, and \textit{success}, the stricter requirement that i
 reached the reference saddle (within $0.3$~\AA, with exactly one imaginary
 frequency). All AUC values quoted
 below refer to \textit{success} unless stated otherwise; discrimination of mere
-\textit{convergence} is uniformly weaker (RMSD: AUC $0.733$ against AUC $0.806$ for
-\textit{success}),
+\textit{convergence} is uniformly weaker (RMSD over all $520$ guesses: AUC $0.736$
+against AUC $0.806$ for \textit{success}),
 because a guess may converge perfectly well to the ``wrong'' saddle
-(Section~\ref{sec:alt}). %TODO(check): confirm the 0.733 convergence AUC is over all 520 guesses.
+(Section~\ref{sec:alt}).
 
 Table~\ref{tab:auc} reports how well each measure predicts optimization failure
 over all $520$ guesses, with $95\%$ intervals from resampling reactions. Kabsch RMSD
@@ -466,7 +466,7 @@ further the dihedrals swing. Their typical deviation is some five times a bond's
 after squaring they still carry over $90\%$ of the summed harmonic contribution.
 The result is unchanged when the metric is built on ORCA's exact redundant internal
 coordinates, parsed from the optimization logs rather than reconstructed (AUC
-$0.600$). %TODO(check): the 0.610 and 0.600 values predate the revision; confirm their guess set.
+$0.600$).
 A logistic model of the displacement-weighted RMSD alone, cross-validated with folds
 split by reaction, gives AUC $0.835$; adding the internal-coordinate deviations
 gives $0.833$. Internal coordinates add nothing to the Cartesian measure.
@@ -527,11 +527,13 @@ guesses, not as a bound on predicting the outcome of an optimization
 \includegraphics[width=\linewidth]{../bench/plots/auc_ceiling.png}
 \caption{AUC for predicting optimization failure, with $95\%$ intervals from
 resampling reactions, on all $520$ Transition1x guesses. Reference-based geometric
-measures (blue) level off between $0.76$ and $0.84$. Reference-free GFN2-xTB
-descriptors of the guess (gold) are individually weaker, but combined with the
-geometric measures in a random forest (red) they exceed every single measure; the
-energy-weighted error $E_w$ (grey), which needs the reference saddle and its
-Hessian, is shown for the $400$ guesses of the main batch.}
+measures (blue circles) level off between $0.76$ and $0.84$. Reference-free
+GFN2-xTB descriptors of the guess (orange squares) are individually weaker, but
+combined with the geometric measures in a random forest (green diamonds; folds
+grouped by reaction, pooled out-of-fold predictions) they exceed every single
+measure. The energy-weighted error $E_w$ (pink triangle), which needs the reference
+saddle and its Hessian, is shown for the $400$ guesses of the main batch. The dotted
+line marks the displacement-weighted RMSD.}
 \label{fig:ceiling}
 \end{figure}
 
@@ -853,26 +855,26 @@ under the receiver-operating-characteristic curve (AUC) for guess deviation
 predicting failure -- the probability that a randomly chosen failed guess is
 assigned a larger deviation than a randomly chosen successful one, so that $0.5$
 is chance (Section~\ref{sec:metrics}). The apparent improvement in discrimination
-on Reaction-QM (AUC $0.920$) is an artifact of its much wider deviation range;
+on Reaction-QM (AUC $0.925$) is an artifact of its much wider deviation range;
 restricted to the matched band it falls to AUC $0.610$, statistically
 indistinguishable from both the Transition1x value and from chance. Error bars
-are binomial standard errors in (b) and $95\%$ bootstrap confidence intervals in
-(c).}
+are binomial standard errors in (b) and $95\%$ intervals from resampling
+reactions in (c).}
 \label{fig:generalization}
 \end{figure}
 
 What does not change is the central negative result. Taken over the full range,
 the AUC for the deviation
-measure appears to \emph{improve} to $0.920$, which would suggest that geometric
+measure appears to \emph{improve} to $0.925$, which would suggest that geometric
 similarity predicts the outcome better on the harder database. It does not. That
 figure is an artifact of range: discrimination is trivially easier when the guesses span a wide quality
 range ($0.74$--$1.33$~\AA\ interquartile) than a narrow one
 ($0.25$--$0.54$~\AA). Restricting the Reaction-QM guesses to the Transition1x
 interquartile range removes the advantage entirely -- the AUC
-falls to $0.610$ ($95\%$ bootstrap confidence interval $0.42$--$0.80$, $n=53$),%TODO(check): confirm this interval resamples reactions, and 0.920 vs 0.925 in rqm_auc_sifix.txt
+falls to $0.610$ ($95\%$ interval $0.41$--$0.80$, resampling reactions, $n=53$),
 
-statistically indistinguishable from both the Transition1x AUC of $0.730$
-($0.66$--$0.81$) and from chance. Geometric similarity to the reference
+statistically indistinguishable from both the Transition1x AUC of $0.734$
+($0.65$--$0.81$) and from chance. Geometric similarity to the reference
 TS is therefore no more predictive on a harder and chemically
 broader database than on the one the conclusion was drawn from; if anything the
 mapping from deviation to outcome is itself database-dependent, so a threshold
