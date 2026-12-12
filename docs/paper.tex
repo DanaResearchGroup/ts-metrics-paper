@@ -118,6 +118,27 @@ saddles that the metric scores as errors actually are. Nor has the cost of
 best-of-$N$ reporting been measured at density-functional level against
 reference-free selection rules, including the median rule GoFlow uses.
 
+Fig.~\ref{fig:intro} shows the problem on a two-dimensional model surface. A
+saddle search started from a guess ends at whichever saddle the local curvature
+leads it to. Guesses at the same distance from the reference saddle therefore
+succeed or fail depending on the direction in which they are displaced, and a
+search that fails may still find a genuine saddle, of the same or of another
+process. A metric that measures only the distance to one reference saddle sees
+neither effect.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{../bench/plots/intro_schematic.png}
+\caption{The question of this work on a model surface. Contours: the M\"uller--Brown
+potential~\cite{MullerBrown1979}. Shading: the outcome of a partitioned
+rational-function saddle search started from each point of a grid -- the reference
+saddle (blue), the other saddle (pink), or no saddle within $300$ steps (white). On
+the dashed circle all $24$ guesses lie at the same distance from the reference
+saddle; $12$ reach it (circles) and $12$ do not (crosses), depending only on the
+direction of their displacement.}
+\label{fig:intro}
+\end{figure}
+
 Yet every headline score is still measured against a single reference saddle, and
 that reference is easy to over-trust. The Transition1x saddles were located by
 nudged-elastic-band searches at the $\omega$B97x/6-31G(d) level~\cite{Schreiner2022},
@@ -175,6 +196,25 @@ for the two databases studied; we do not claim that the values we find hold for
 other chemistry, optimizers or levels of theory.
 
 \section{Methods}
+
+Fig.~\ref{fig:workflow} summarizes the workflow; the subsections below describe each
+step.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../bench/plots/workflow.png}
+\caption{Workflow. Reactions from two databases supply a reactant, a product and a
+reference saddle. Guesses for the saddle are optimized at r$^2$SCAN-3c and labelled
+in two ways: by distance to the reference saddle, and, without the reference, by
+whether the IRC from the saddle reached connects the reactant and product. Measures
+of each guess, computed before any optimization, are scored by how well they predict
+failure. Three further studies use the same calculations: a controlled displacement
+of the reference saddle, the classification of the alternative saddles, and the
+selection of one sample from a stochastic generator. Blue: inputs; orange:
+density-functional calculations; green: measures and the semi-empirical experiment;
+pink: labels and statistics.}
+\label{fig:workflow}
+\end{figure}
 
 \subsection{Data and reference}
 We used the Transition1x database~\cite{Schreiner2022} of reactant, product and

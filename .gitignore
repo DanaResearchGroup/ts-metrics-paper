@@ -29,6 +29,8 @@ bench/plots/*
 !bench/plots/generative.png
 !bench/plots/ladder.png
 !bench/plots/raincloud_by_outcome.png
+!bench/plots/intro_schematic.png
+!bench/plots/workflow.png
 
 # LaTeX build cruft (belt-and-suspenders; step 3 already excludes it)
 docs/*.aux
