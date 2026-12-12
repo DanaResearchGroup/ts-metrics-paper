@@ -1041,17 +1041,28 @@ Knowledge Center (iSAF) and the Ministry of Innovation, Science and Technology.
 \section*{Data and Software Availability Statement}
 \begin{sloppypar}
 All data and software needed to reproduce this work are openly available. The
-archive contains the reaction sets drawn from Transition1x and Reaction-QM; the
-guess geometries produced by each predictor; the reduced results of every
-r$^2$SCAN-3c optimization, frequency and IRC calculation, of the GFN2-xTB
-controlled-displacement experiment, and of the RitS samples, each as compact JSON
-keyed by reaction and predictor; and the analysis and plotting code that turns
-those files into every number, table and figure in this article, including the
-job-generation scripts used to run the DFT calculations on the cluster. Software
-used and not redistributed here is available from its authors: ORCA~6.0.0,
-GFN2-xTB through \texttt{tblite}, Sella, RMG-Py, RDKit and RitS. The archive is
-deposited at Zenodo under DOI~\href{https://doi.org/10.5281/zenodo.21954584}
-{\nolinkurl{10.5281/zenodo.21954584}}
+archive contains the reaction sets drawn from Transition1x and Reaction-QM, with the
+seeds that drew them; the guess geometries produced by each predictor; the reduced
+results of every r$^2$SCAN-3c optimization, frequency, IRC and endpoint
+calculation, of the GFN2-xTB curvature descriptors and controlled-displacement
+experiment, and of the RitS samples, each as compact JSON keyed by reaction and
+predictor; the analysis and plotting code that turns those files into every
+number, table and figure in this article, with a guide that maps each one to the
+script producing it; the job-generation scripts used to run the calculations on the
+cluster; the analysis plans fixed before the revision's new calculations; and the
+blinded package used for the manual classification of saddle connectivity.
+
+Transition1x was downloaded on 11 July 2026 from its authors' release; the
+Reaction-QM density-functional subset was downloaded on %TODO(Kfir): access date and release version of Reaction-QM
+\textbf{[date]}, and the RitS checkpoint on %TODO(Kfir): access date and commit of the RitS checkpoint
+\textbf{[date]}. The analysis used Python 3.10 with NumPy 2.2.6, SciPy 1.15.2,
+scikit-learn 1.7.2, Matplotlib 3.10.9 and ASE 3.29.0; the semi-empirical
+calculations used \texttt{tblite} 0.7.0 (GFN2-xTB) with Python 3.11; the
+density-functional calculations used ORCA~6.0.0. Software used and not
+redistributed here is available from its authors: ORCA, \texttt{tblite}, Sella,
+RMG-Py, RDKit and RitS. The archive is deposited at Zenodo (version~2) under
+DOI~\href{https://doi.org/10.5281/zenodo.21954584}
+{\nolinkurl{10.5281/zenodo.21954584}} %TODO(Zenodo v2): replace with the version-2 DOI once deposited
 (\url{https://zenodo.org/records/21954584}); the manuscript source is
 at~\url{https://github.com/DanaResearchGroup/ts-metrics-paper}.
 \end{sloppypar}
