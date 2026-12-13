@@ -410,8 +410,8 @@ search and no assignment of radical centres or resonance forms. A saddle was the
 placed in one of five classes:
 \textit{same reaction}, if its two ends have the bond graphs of the reactant and the
 product; \textit{conformational}, if its two ends have the same bond graph as each
-other, so that the saddle interconverts two conformers; \textit{stepwise}, if one end
-has the bond graph of the reactant or product and the other a third bonding pattern;
+other, so that the saddle interconverts two conformers; \textit{one end matched}, if one end
+has the bond graph of the reactant or product and the other does not;
 \textit{different reaction}, if neither end has the bond graph of the reactant or
 product and the two differ; and \textit{unresolved}, if an end could not be optimized.
 Comparing conformation-free bond graphs means that a different rotamer of the
@@ -431,7 +431,7 @@ superposition (below $0.1$~\AA), rather than by an energy window. Six alternativ
 saddles are such copies. The energy window used in the first version of this work
 ($\lvert\Delta E\rvert<4.8$~kJ\,mol$^{-1}$) flagged twelve: the same six, and six
 genuinely different saddles within $3$~kJ\,mol$^{-1}$ of the reference, five of them
-other conformations of the reference transition state and one a stepwise saddle.
+other conformations of the reference transition state and one a saddle matched at one end only.
 
 \section{Results}
 
@@ -655,7 +655,7 @@ magnitude of the saddle's imaginary frequency.}
 Class & Saddles & Lower than reference & Median $E-E_{\mathrm{ref}}$ (kJ\,mol$^{-1}$) & Median $\lvert\nu\rvert$ (cm$^{-1}$) \\
 \midrule
 Conformational & 47 & 47 & $-234$ & 163 \\
-Stepwise & 21 & 16 & $-36$ & 459 \\
+One end matched & 21 & 16 & $-36$ & 459 \\
 Same reaction & 13 & 3 & $+3$ & 609 \\
 Different reaction & 5 & 3 & $-53$ & 381 \\
 \bottomrule
@@ -673,8 +673,8 @@ far below the reference saddle of the reaction (median $234$~kJ\,mol$^{-1}$), an
 they account for the large energy gaps quoted above. The optimizer, started from a
 guess that lies between the reactant and product basins, found the nearest
 first-order saddle, and for these guesses that was a rotation, not the reaction.
-A further $21$ saddles are \emph{stepwise}: one end is the reactant or product, the
-other an intermediate with different bonding; they are typically somewhat lower
+A further $21$ saddles match at \emph{one end only}: one end is the reactant or product,
+the other a third bonding pattern; they are typically somewhat lower
 than the reference (median $36$~kJ\,mol$^{-1}$) and could be a step of a different
 mechanism for the same overall reaction. Only $13$ connect the intended reactant
 and product. Five of these lie within $3$~kJ\,mol$^{-1}$ of the reference and are
