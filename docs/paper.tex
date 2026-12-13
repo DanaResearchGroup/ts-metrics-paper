@@ -56,8 +56,10 @@ reaction mode.
 
 For a flow-matching generator (RitS), picking the sample closest to the reference
 among ten nearly triples the success rate of a single draw, but that pick needs the
-answer. %TODO(E2): one sentence on the DFT outcome of the reference-free selectors.
-\textbf{[pending: success of samples picked without the reference]}. We recommend
+answer. Three rules that pick a sample without the reference -- the medoid, the
+lowest GFN2-xTB force and the lowest GFN2-xTB energy -- recovered none of that gain
+at r$^2$SCAN-3c: none raised success by more than $2.1$ percentage points over the
+single draw, and no difference was significant. We recommend
 that predicted transition states be judged by whether they optimize to a saddle
 connecting the intended reactant and product, and stochastic generators by a single
 draw or a reference-free pick rather than the best of $N$ chosen with the reference.
@@ -979,14 +981,23 @@ sample each picks sits at a mean rank of $4.5$--$5.7$ among the ten
 oracle's $1.0$. Distance to the reference, however, is the quantity this paper
 shows to be an incomplete guide to the outcome, so the decisive test is the
 optimization itself.
-%TODO(E2): results paragraph from docs/revision/e2_selectors.json.
-\textbf{[pending: r$^2$SCAN-3c success of the medoid, lowest-force and lowest-energy
-picks against the first draw (exact McNemar, Holm-corrected over three rules), on
-$184$ Transition1x and $97$ Reaction-QM reactions; the fraction of the oracle gap
-each closes; and the same comparison under the connectivity label.]}
-With $184$ reactions, a rule that raised success from $16\%$ to about $28\%$ would
-be detected with $80\%$ probability; smaller gains would read as inconclusive, not
-as absent.
+Optimized at r$^2$SCAN-3c, the picks of the three rules succeeded no more often than
+the first draw (Fig.~\ref{fig:generative}c). On the $184$ Transition1x reactions the
+first draw succeeded in $15.8\%$ and the oracle in $44.0\%$; the medoid reached
+$17.4\%$ ($14$ reactions where only the medoid pick succeeded against $11$ where only
+the first draw did; exact McNemar $p=0.69$), and the lowest-force and lowest-energy
+picks $15.8\%$ each ($12$ against $12$ and $13$ against $13$; $p=1$). After Holm
+correction over the three rules no comparison approaches significance; the medoid
+closes $6\%$ of the gap between the first draw and the oracle, the other two none.
+On the $97$ Reaction-QM reactions the picture is the same at a lower level: first
+draw $4.1\%$, oracle $22.7\%$, medoid $4.1\%$, lowest force $5.2\%$, lowest energy
+$6.2\%$ (all $p\geq0.69$). With $184$ reactions, a rule that raised success from
+$16\%$ to about $28\%$ would have been detected with $80\%$ probability, so the
+result rules out gains of that size but not a gain of a few percentage points.
+Under the pre-registered criterion this is a negative result: none of the three
+rules recovers a detectable part of what best-of-ten selection promises.
+\textbf{[pending: the same comparison under the connectivity label of
+Section~\ref{sec:labels}.]}
 
 \begin{figure}[htbp]
 \centering
@@ -998,7 +1009,7 @@ wide range; the oracle best (blue) sits far below the single draw (orange).
 ($1=$ best); every deployable selector lands near the chance line, only the
 oracle (min RMSD to the reference) reaches $1$. (c) Optimized at r$^2$SCAN-3c:
 success of the single draw, of the three reference-free picks, and of the oracle
-best of ten, on both databases. %TODO(fig): regenerate panel c with the three selectors
+best of ten, on both databases; numbers above the bars are percentages.
 }
 \label{fig:generative}
 \end{figure}
@@ -1035,9 +1046,10 @@ For generative models the question becomes one of selection. A stochastic
 generator can place a good saddle among its samples far more often than a single
 draw suggests: for RitS the oracle best of ten nearly triples the single-draw
 success rate. Choosing that sample, however, needs the reference.
-%TODO(E2): one or two sentences on what the reference-free rules recovered at r2SCAN-3c.
-\textbf{[pending: whether the medoid, force and energy rules recover any of the gain at
-r$^2$SCAN-3c.]} This is the split between sampling power and scoring power that
+None of the three reference-free rules we tested recovered a detectable part of
+that gain at r$^2$SCAN-3c: their picks succeeded about as often as the first draw.
+For RitS, then, the best-of-ten figure measures what the samples contain, not what a
+user can extract from them without the answer. This is the split between sampling power and scoring power that
 structure-based drug design formalized a decade ago~\cite{Wang2016,CASF2016}, and
 GoFlow's authors made the same argument for transition states when they chose a
 reference-free median rule and moved best-of-$N$ figures to their supplementary
@@ -1070,8 +1082,8 @@ both levels of theory tested. Most saddles that a reference-matching metric coun
 as failures are conformational saddles far below the reference; only about one in
 seven connects the intended reactant and product, so lower energy alone is not
 evidence of a better transition state. For a flow-matching generator, oracle
-best-of-ten selection nearly triples single-draw success;
-\textbf{[pending: what reference-free selection recovers]}.
+best-of-ten selection nearly triples single-draw success, but three reference-free
+selection rules recovered none of that gain at density-functional level.
 Transition-state predictions should be judged by whether they optimize to a saddle
 that connects the intended reactant and product, and stochastic generators by the
 quality of a single draw or a reference-free pick.
