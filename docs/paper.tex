@@ -105,8 +105,10 @@ reactant and product in $83\%$ of reactions ($91\%$ after excluding reactions wh
 own reference saddle failed the same test). It also reported $309$ IRC-validated
 saddles more than $0.1$~kcal\,mol$^{-1}$ below the reference, typically other
 conformations of the same transition state. GoFlow optimized its predictions for
-$300$ test reactions and verified the IRC endpoints of $80\%$ of the resulting
-saddles against the intended species. It also chose, by design, a reference-free
+the first $300$ reactions of its random-split test set ($\omega$B97X-D4/def2-TZVP);
+$280$ reached a first-order saddle, and the IRCs of $225$ of these ($80\%$) ended
+at the intended reactant and product, judged by their SMILES strings. Of the $225$,
+$21$ lay more than $0.1$~kcal\,mol$^{-1}$ below the reference saddle. It also chose, by design, a reference-free
 rule for picking one prediction from its samples -- the sample closest to the median
 geometry -- and argued that the best of several samples, chosen with the reference,
 is an optimistic figure a user cannot reproduce.
@@ -385,8 +387,8 @@ We optimized at r$^2$SCAN-3c, under the same success criterion as the other
 predictors, the samples chosen by five rules: the first draw (what a single call
 returns); the sample closest to the reference saddle (the oracle best of ten, which
 needs the answer); and three rules that do not use the reference -- the medoid (the
-sample with the smallest summed RMSD to the other nine, the rule GoFlow uses in a
-slightly different form~\cite{GoFlow}), the sample with the lowest GFN2-xTB force
+sample with the smallest summed RMSD to the other nine, close to GoFlow's rule, which
+picks the sample nearest the atom-wise median geometry~\cite{GoFlow}), the sample with the lowest GFN2-xTB force
 norm, and the sample with the lowest GFN2-xTB energy. Where two rules chose the same
 sample, it was optimized once. Each rule was compared with the first draw by an
 exact McNemar test on the reactions both cover, with a Holm correction over the
@@ -1038,7 +1040,8 @@ success rate. Choosing that sample, however, needs the reference.
 r$^2$SCAN-3c.]} This is the split between sampling power and scoring power that
 structure-based drug design formalized a decade ago~\cite{Wang2016,CASF2016}, and
 GoFlow's authors made the same argument for transition states when they chose a
-reference-free median rule and set best-of-$N$ figures aside~\cite{GoFlow}; our
+reference-free median rule and moved best-of-$N$ figures to their supplementary
+information~\cite{GoFlow}; our
 contribution is to measure the gap at density-functional level. The distinction
 grows more consequential as these generators are handed to autonomous agents that
 construct kinetic models without a human in the loop~\cite{GrinbergDana2026b},
