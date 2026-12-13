@@ -253,7 +253,7 @@ data archive.
 To test generalization beyond first-row organic chemistry, we repeated the whole
 protocol on a second database, Reaction-QM~\cite{ReactionQM2026}. We used only its
 density-functional-optimized subset (B3LYP-D3/TZVP). Its reactions were shuffled
-with a fixed random seed %TODO(Kfir): confirm the seed passed to bench/sample_reactionqm.py
+with Python's \texttt{random.Random(7).shuffle}
 and the first $200$ that met four conditions were kept: one reactant and one
 product, at most $22$ atoms, only the elements H, C, N, O, F, Si, P, S and Cl, and a
 singlet reactant. These contain second- and third-row elements absent from
@@ -1095,9 +1095,10 @@ cluster; the analysis plans fixed before the revision's new calculations; and th
 blinded package used for the manual classification of saddle connectivity.
 
 Transition1x was downloaded on 11 July 2026 from its authors' release; the
-Reaction-QM density-functional subset was downloaded on %TODO(Kfir): access date and release version of Reaction-QM
-\textbf{[date]}, and the RitS checkpoint on %TODO(Kfir): access date and commit of the RitS checkpoint
-\textbf{[date]}. The analysis used Python 3.10 with NumPy 2.2.6, SciPy 1.15.2,
+Reaction-QM density-functional subset (file \texttt{B3LYPD3\_TZVP.h5}) on 20 July 2026,
+and the RitS code (commit \texttt{6ecac0c}) and checkpoint on the same day; the
+checkpoint's SHA-256 checksum, \texttt{2c6fdacc\ldots0668}, matches the copy archived on
+Zenodo (doi:10.5281/zenodo.19474153). The analysis used Python 3.10 with NumPy 2.2.6, SciPy 1.15.2,
 scikit-learn 1.7.2, Matplotlib 3.10.9 and ASE 3.29.0; the semi-empirical
 calculations used \texttt{tblite} 0.7.0 (GFN2-xTB) with Python 3.11; the
 density-functional calculations used ORCA~6.0.0. Software used and not
