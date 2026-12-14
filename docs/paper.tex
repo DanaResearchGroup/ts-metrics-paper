@@ -420,11 +420,14 @@ Comparing conformation-free bond graphs means that a different rotamer of the
 reactant still counts as the reactant.
 
 The classification was checked in two ways. The reference saddles, which must
-connect their reactant and product, serve as controls. In addition, two of us
-classified the $86$ alternative saddles independently and blind to the automatic
-class, by inspecting the IRC path and both optimized ends, mixed with $14$
-reference saddles as hidden controls; agreement is reported as Cohen's
-$\kappa$. %TODO(E3 manual): insert kappa and agreement once both rating sheets are in.
+connect their reactant and product, serve as controls. In addition, one of us
+classified the $86$ alternative saddles by eye, blind to the automatic class, by
+inspecting the IRC path, the saddle and both optimized ends beside the reactant and
+product. They were shuffled with $14$ reference saddles whose origin was not shown:
+the $8$ that the automatic rule had not placed in the \textit{same reaction} class,
+and $6$ drawn at random from those it had. Agreement with the automatic class is
+reported as Cohen's $\kappa$. Because the rule depends on the bonding cutoff, it was
+also rerun with cutoffs of $1.1$ and $1.3$ times the summed covalent radii.
 
 Alternative saddles that are symmetry-equivalent copies of the reference saddle --
 the same structure with equivalent atoms relabelled -- were identified by the RMSD
@@ -689,9 +692,25 @@ The classification is checked by controls. Of the $127$ reference saddles whose
 IRCs have finished, $119$ ($94\%$) connect their reactant and product under the
 same procedure, as do all $8$ guesses that reached the reference saddle and were
 checked; the eight exceptions are included in the manual check.
-%TODO(E3 manual): Cohen's kappa between the two raters, agreement with the automatic classes, hidden-control accuracy.
 %TODO(E4): final counts once all reference-saddle IRCs finish (currently 127 of 257).
-\textbf{[pending: independent manual classification by two of us]}.
+
+The manual classification agrees with the automatic one. On a first pass the rater
+matched the automatic class on $75$ of the $100$ items (Cohen's $\kappa=0.64$). Fifteen
+of the disagreements were saddles whose two ends both had the bonding of the
+reactant, or both that of the product, which the rater had marked as matched at one
+end only; by the class definition these are conformational, and the rater confirmed
+this on review. With them recoded, agreement is $90$ of $100$ ($\kappa=0.85$), and $82$
+of the $86$ alternative saddles; we report both figures because the recoding was made
+after the comparison. All $6$ hidden controls were judged to connect their reactant
+and product. Of the $8$ reference saddles the rule had not placed in that class, the
+rater judged $5$ to connect them; for $3$ of these the rule's verdict depends on the
+bonding cutoff and they pass at $1.1$ or $1.3$ times the covalent radii (one involves
+an H$_2$ molecule whose bond length lies at the $1.2$ cutoff), whereas for the other
+$2$ the rule's verdict holds at every cutoff. The counts of alternative saddles
+barely move with the cutoff: $47$--$48$ conformational, $21$--$22$ matched at one end,
+$13$ connecting the intended species and $4$--$5$ connecting different ones, with
+$118$--$122$ of the $127$ reference saddles passing ($119$ at $1.2$). The check was made
+by a single rater; a second, independent rating would strengthen it.
 
 Two conclusions follow. First, a lower energy is not by itself evidence that a
 generator or optimizer found a better transition state for the reaction: here it
