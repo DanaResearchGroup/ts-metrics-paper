@@ -48,7 +48,9 @@ first-order saddle. Following each such saddle downhill by an intrinsic reaction
 coordinate and optimizing both ends at r$^2$SCAN-3c shows that most ($47$ of $86$)
 connect two conformers of the reactant or of the product rather than a competing
 reaction, which is why they lie far below the reference saddle; only $13$ connect
-the intended reactant and product. A controlled experiment shows why distance from the
+the intended reactant and product. Judging success by this connectivity instead of
+by distance to the reference changes the label for $6\%$ of guesses and leaves the
+ranking of the measures unchanged. A controlled experiment shows why distance from the
 reference cannot determine the outcome on its own: at a fixed distance from the
 saddle, the chance of the optimizer returning to it ranges from $33\%$ to $98\%$
 with the direction of the displacement, and falls with the stiffness of the
@@ -294,6 +296,7 @@ the remaining pairs. These are not intended to be competitive with modern
 learned models; they are cheap, transparent sources of realistic guesses.
 
 \subsection{Downstream optimization and success}
+\label{sec:success}
 From each guess we ran a TS optimization with analytic Hessians
 (ORCA \texttt{OptTS}) followed by a vibrational analysis. A guess was counted a
 \textit{success} if the optimization converged, the result had exactly one
@@ -310,8 +313,10 @@ time.
 Because this definition needs the reference saddle, we also used a label that does
 not. A guess is \textit{connected} if its optimization converged to a structure with
 exactly one imaginary frequency whose IRC (Section~\ref{sec:connectivity}) leads, at
-its two ends, to the bonding patterns of the intended reactant and product. The
-two labels are compared in Section~\ref{sec:alt}.
+its two ends, to the bonding patterns of the intended reactant and product. The ends
+are compared with the reactant and product on the bonds that differ between the two;
+requiring the whole bond graph to match changes the result for $8$ of $513$ guesses.
+The two labels are compared in Section~\ref{sec:labels}.
 
 \subsection{Metrics and their evaluation}
 \label{sec:metrics}
@@ -399,9 +404,11 @@ three reference-free rules.
 \subsection{Connectivity}
 \label{sec:connectivity}
 For every converged first-order saddle -- the reference saddles, the guesses that
-reached them, and the alternative saddles -- we computed the IRC at r$^2$SCAN-3c,
-the steepest-descent path in mass-weighted coordinates in both directions, starting
-from the saddle's own Hessian (at most $100$ steps per direction). The last point of
+reached them, and the alternative saddles -- we computed the IRC at r$^2$SCAN-3c with ORCA's
+steepest-descent algorithm with corrector steps, in both directions from a
+displacement along the imaginary mode of the saddle's own Hessian (step length
+$0.15$~bohr, at most $100$ steps per direction). The path is followed in Cartesian
+coordinates, the only option in ORCA~6.0.0. The last point of
 each direction was then optimized to a minimum at r$^2$SCAN-3c with a vibrational
 analysis (at most $200$ cycles), so that the two ends are minima at the working
 level rather than truncated path points. Each end was assigned a covalent bond graph:
@@ -428,6 +435,17 @@ the $8$ that the automatic rule had not placed in the \textit{same reaction} cla
 and $6$ drawn at random from those it had. Agreement with the automatic class is
 reported as Cohen's $\kappa$. Because the rule depends on the bonding cutoff, it was
 also rerun with cutoffs of $1.1$ and $1.3$ times the summed covalent radii.
+
+To test whether the verdict depends on how the path is followed, $148$ saddles were
+also classified by a quick reaction coordinate~\cite{Goodman2003}, which replaces the
+path by two ordinary optimizations: the saddle is displaced forward and backward
+along its imaginary normal mode, so that the most displaced atom moves $0.25$~\AA,
+and each copy is optimized to a minimum at r$^2$SCAN-3c with a vibrational analysis.
+The $148$ are the $20$ reference saddles not placed in the same-reaction class, $30$
+reference saddles drawn at random from those that were, the $12$ guesses that
+reached the reference saddle but were not placed in that class, and all $86$
+alternative saddles. The selection and the reading of the outcome were fixed before
+the calculations were run.
 
 Alternative saddles that are symmetry-equivalent copies of the reference saddle --
 the same structure with equivalent atoms relabelled -- were identified by the RMSD
@@ -688,11 +706,19 @@ reported~\cite{TSDiff}; the other eight are spread from $96$~kJ\,mol$^{-1}$ belo
 the reference to $215$~kJ\,mol$^{-1}$ above it. The remaining $5$ belong to a
 different reaction.
 
-The classification is checked by controls. Of the $127$ reference saddles whose
-IRCs have finished, $119$ ($94\%$) connect their reactant and product under the
-same procedure, as do all $8$ guesses that reached the reference saddle and were
-checked; the eight exceptions are included in the manual check.
-%TODO(E4): final counts once all reference-saddle IRCs finish (currently 127 of 257).
+The classification is checked by controls. Of the $258$ reference saddles, $238$
+($92\%$) connect their reactant and product under the same procedure, as do $260$ of
+the $274$ guesses that reached a reference saddle and whose ends could be optimized.
+The $20$ reference saddles that fail are not an artifact of the IRC. The quick
+reaction coordinate gives the same class for $17$ of them and turns only $2$ into
+connecting saddles, while $29$ of the $30$ passing reference saddles still connect
+(Appendix Table~\ref{tab:qrc}); over all $148$ saddles the two methods agree on $142$
+($96\%$), and no class count of Table~\ref{tab:alt} changes by more than one. In $14$
+of the $20$ failing reference saddles, both methods find one end to be the reactant
+or product and the other to differ from the missing species: in $8$ by a single
+bond, typically a strained ring or a loosely bound fragment of the Transition1x
+geometry that does not persist at r$^2$SCAN-3c, and in $6$ by two or three bonds.
+Eight of the failing reference saddles were also included in the manual check.
 
 The manual classification agrees with the automatic one. On a first pass the rater
 matched the automatic class on $75$ of the $100$ items (Cohen's $\kappa=0.64$). Fifteen
@@ -709,7 +735,7 @@ an H$_2$ molecule whose bond length lies at the $1.2$ cutoff), whereas for the o
 $2$ the rule's verdict holds at every cutoff. The counts of alternative saddles
 barely move with the cutoff: $47$--$48$ conformational, $21$--$22$ matched at one end,
 $13$ connecting the intended species and $4$--$5$ connecting different ones, with
-$118$--$122$ of the $127$ reference saddles passing ($119$ at $1.2$). The check was made
+$237$--$242$ of the $258$ reference saddles passing ($238$ at $1.2$). The check was made
 by a single rater; a second, independent rating would strengthen it.
 
 Two conclusions follow. First, a lower energy is not by itself evidence that a
@@ -723,10 +749,53 @@ Section~\ref{sec:labels} compares the two labels over all guesses.
 
 \subsection{Success by connectivity instead of by distance to the reference}
 \label{sec:labels}
-%TODO(E4): fill from the reference-free label once the IRCs of all converged guesses finish.
-\textbf{[pending: the reference-free label of Section~\ref{sec:connectivity} for all
-$520$ guesses; the agreement of the two labels; and the AUC of each measure under the
-reference-free label, with intervals.]}
+All $520$ Transition1x guesses were relabelled with the connectivity criterion of
+Section~\ref{sec:success}. Of these, $147$ did not converge to a structure with exactly
+one imaginary frequency and are not connected under either label, and $366$ did and
+received a connectivity label. For the remaining $7$ the IRC failed twice or an end
+could not be optimized; they are left out, leaving $513$ guesses from $257$ reactions.
+
+The two labels mostly agree. On the same guesses, $55.9\%$ are connected and $53.4\%$
+succeed by the reference criterion, and the labels coincide for $484$ of the $513$
+($94\%$). The $21$ guesses that are connected but count as failures by the reference
+criterion are the $13$ alternative saddles that join the intended species
+(Section~\ref{sec:alt}), the $6$ symmetry-equivalent copies of the reference saddle,
+and $2$ saddles whose ends differ from the reactant and product only in bonds that
+the reaction does not change. The $8$ guesses that count as successes by the
+reference criterion but are not connected reached the reference saddle, but their
+IRC, like those of the $20$ reference saddles that fail the check, does not join the
+reactant and product.
+
+The conclusions about the measures do not depend on the label
+(Table~\ref{tab:labels}). Under the connectivity label every AUC is between $0.005$
+and $0.023$ lower, the measures keep the same order, and the displacement-weighted
+RMSD remains the best single measure ($0.818$, interval $0.773$--$0.860$), with every
+paired difference from it excluding zero. Requiring the whole bond graph to match
+lowers its AUC further, to $0.811$.
+
+\begin{table}[t]
+\centering
+\caption{AUC for predicting failure under the two success labels, on the same $513$
+Transition1x guesses ($257$ reactions), with $95\%$ intervals from $2{,}000$ resamples
+of reactions. \textit{Reference}: a saddle within $0.3$~\AA\ of the reference saddle.
+\textit{Connected}: a saddle whose IRC joins the intended reactant and product. The
+last column is the paired difference from the displacement-weighted RMSD under the
+connected label.}
+\label{tab:labels}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Measure & Reference label & Connected label & Difference (connected label) \\
+\midrule
+Kabsch RMSD & 0.805 (0.756--0.847) & 0.784 (0.734--0.830) & $-0.034$ ($-0.058$ to $-0.013$) \\
+D-MAE & 0.761 (0.708--0.808) & 0.756 (0.701--0.806) & $-0.062$ ($-0.105$ to $-0.024$) \\
+Change-weighted D-MAE & 0.773 (0.722--0.817) & 0.762 (0.709--0.809) & $-0.056$ ($-0.092$ to $-0.021$) \\
+Reaction coord.\ $\perp$ error & 0.798 (0.751--0.840) & 0.778 (0.726--0.824) & $-0.040$ ($-0.066$ to $-0.018$) \\
+Reaction coord.\ $\parallel$ error & 0.640 (0.583--0.695) & 0.627 (0.572--0.682) & $-0.191$ ($-0.257$ to $-0.126$) \\
+Displacement-weighted RMSD & 0.836 (0.789--0.875) & 0.818 (0.773--0.860) & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \subsection{Further controls}
 The class overlap of Fig.~\ref{fig:dist} could be an artifact of the setup: the
@@ -1059,7 +1128,11 @@ therefore meaningful only after connectivity has been checked; reporting a lower
 energy as a discovery, without an IRC, risks crediting a rotation. The same check
 cuts the other way: a reference-matching metric scores as errors the saddles that
 do connect the intended species. A connectivity criterion avoids both errors and
-needs no reference structure.
+needs no reference structure. On our data the switch costs little: the two labels
+agree for $94\%$ of guesses, and every measure keeps its rank with an AUC at most
+$0.023$ lower. The connectivity verdict itself is robust to how the saddle's ends are
+found: a quick reaction coordinate, which needs no path, agrees with the IRC for
+$96\%$ of the saddles tested.
 
 For generative models the question becomes one of selection. A stochastic
 generator can place a good saddle among its samples far more often than a single
@@ -1359,6 +1432,28 @@ needs no decision threshold, which is why measures with incommensurable units --
 
 \section{Additional tables}
 \input{appendix_tables}
+
+\begin{table}[htbp]
+\centering
+\caption{Connectivity class from the IRC against the class from the quick reaction
+coordinate (displacement of $0.25$~\AA\ along the imaginary mode, then optimization of
+both sides), for the $148$ saddles selected before the calculations. A reference
+saddle \textit{fails} if the IRC did not place it in the same-reaction class.}
+\label{tab:qrc}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccl}
+\toprule
+Group & Saddles & Same class & Changes \\
+\midrule
+Reference saddles that fail & 20 & 17 & 2 now connect; 1 end not optimized \\
+Reference saddles that pass & 30 & 29 & 1 now matched at one end only \\
+Guesses at the reference saddle that fail & 12 & 11 & 1 now connects \\
+Alternative saddles & 86 & 85 & 1 from matched at one end to conformational \\
+\midrule
+All & 148 & 142 & \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \bibliographystyle{unsrt}
 \bibliography{refs}
