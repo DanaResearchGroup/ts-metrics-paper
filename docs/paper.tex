@@ -56,12 +56,15 @@ saddle, the chance of the optimizer returning to it ranges from $33\%$ to $98\%$
 with the direction of the displacement, and falls with the stiffness of the
 reaction mode.
 
-For a flow-matching generator (RitS), picking the sample closest to the reference
-among ten nearly triples the success rate of a single draw, but that pick needs the
-answer. Three rules that pick a sample without the reference -- the medoid, the
-lowest GFN2-xTB force and the lowest GFN2-xTB energy -- recovered none of that gain
-at r$^2$SCAN-3c: none raised success by more than $2.1$ percentage points over the
-single draw, and no difference was significant. We recommend
+For a flow-matching generator (RitS), plain RMSD to the reference undercounts
+success: once equivalent atoms may trade places, $48\%$ of single draws optimize to
+the reference saddle on Transition1x, not $16\%$, and $70\%$ connect the intended
+reactant and product. The draw closest to the reference among ten raises the first
+figure to $66\%$, but that pick needs the answer, and by connectivity its advantage
+on Transition1x is not significant. Three rules that pick a sample without the
+reference -- the medoid, the lowest GFN2-xTB force and the lowest GFN2-xTB energy --
+did not beat the single draw at r$^2$SCAN-3c under any success criterion, and the
+lowest-energy pick connected the intended reactant and product less often. We recommend
 that predicted transition states be judged by whether they optimize to a saddle
 connecting the intended reactant and product, and stochastic generators by a single
 draw or a reference-free pick rather than the best of $N$ chosen with the reference.
@@ -400,6 +403,22 @@ norm, and the sample with the lowest GFN2-xTB energy. Where two rules chose the 
 sample, it was optimized once. Each rule was compared with the first draw by an
 exact McNemar test on the reactions both cover, with a Holm correction over the
 three reference-free rules.
+
+The atom order of every sample matches the input, but RitS is free to place
+equivalent atoms -- the three hydrogens of a methyl group, say -- in any of their
+equivalent positions, and the reference saddle has no preferred assignment either.
+Plain Kabsch RMSD keeps the numbering fixed, so a sample that is the reference
+saddle with a methyl group turned by $120^\circ$ sits about $1$~\AA\ from it. For
+RitS we therefore measured every distance to the reference after optimal
+assignment of atoms within each element, alternated with superposition from
+several starting orientations, as for the symmetry-equivalent alternative saddles
+(Section~\ref{sec:connectivity}); a pick succeeded if it converged to a first-order
+saddle within $0.3$~\AA\ of the reference by this relabelling-aware RMSD. The picks
+themselves are those that were optimized: the oracle is the sample closest to the
+reference by plain RMSD. Every pick that reached a first-order saddle was also
+followed by IRC and its ends optimized and compared with the reactant and product as
+in Section~\ref{sec:connectivity}; a reaction entered that comparison only if every
+pick could be labelled.
 
 \subsection{Connectivity}
 \label{sec:connectivity}
@@ -1021,7 +1040,7 @@ reference-Hessian energy weighting are the strongest single measures
 (Section~\ref{sec:ceiling}). The controlled displacement experiment, by contrast,
 reproduces in full (Section~\ref{sec:ladder}).
 
-\subsection{A generative model: what best-of-$N$ reporting costs}
+\subsection{A generative model: single draws, best of $N$, and equivalent atoms}
 \label{sec:generative}
 The predictors studied so far are deliberately simple. To see how the same
 questions play out for a modern machine-learned generator, we repeated the
@@ -1034,70 +1053,87 @@ Cartesian input fails outright on a further $16$ Transition1x and $7$ Reaction-Q
 reactions. The analysis therefore covers $184$ of $200$ Transition1x and $97$ of
 $200$ Reaction-QM reactions.
 
-RitS is stochastic: each call draws
-an independent sample, and the ten draws we took per reaction span a median
-range of $0.67$~\AA\ on Transition1x (Fig.~\ref{fig:generative}a) -- wider than
-the entire spread between the methods compared in the rest of this paper. This
-makes the choice of what to report decisive. The single draw a user actually
-obtains has a median deviation of $0.82$~\AA\ (Transition1x) and $1.08$~\AA\
-(Reaction-QM), no better than the linear-interpolation baseline. The
-best of ten draws, selected by proximity to the reference saddle, has a
-median deviation of $0.37$ and $0.73$~\AA\ -- a two- to threefold improvement,
-and the number a best-of-$N$ benchmark would report.
+RitS is stochastic: each call draws an independent sample, and the ten draws we
+took per reaction span a median range of $0.47$~\AA\ on Transition1x
+(Fig.~\ref{fig:generative}a), with every distance to the reference taken after
+matching equivalent atoms (Section~\ref{sec:rits-methods}). The single draw a user
+obtains has a median deviation of $0.39$~\AA\ (Transition1x) and $0.88$~\AA\
+(Reaction-QM), about that of the linear-interpolation midpoint ($0.36$ and
+$0.89$~\AA); the draw closest to the reference has $0.16$ and $0.46$~\AA.
 
-That best-of-$N$ number is an oracle. Selecting the closest sample requires the
-reference TS, which is exactly the unknown the model exists to
-predict. The gap it opens is not academic: optimized at r$^2$SCAN-3c under our
-success criterion, the deployable single draw reaches the reference saddle for
-$16\%$ (Transition1x) and $4\%$ (Reaction-QM) of reactions, while the oracle
-best-of-ten reaches it for $44\%$ and $23\%$ (Fig.~\ref{fig:generative}c;
-McNemar $p<10^{-3}$ on both, discordant pairs $54$ vs $2$ and $18$ vs $0$).
-Oracle selection nearly triples the success rate, a gain that needs the answer.
-Part of that gain is built in: the oracle is chosen by RMSD to the reference, and
-the success criterion also uses RMSD to the reference. The connectivity label of
-Section~\ref{sec:connectivity} removes that circularity
-(Section~\ref{sec:labels}). %TODO(E2/E4): oracle vs first draw under the connectivity label.
+How much of this survives optimization depends on how success is judged, and the
+distance to the reference is again the weak link. Plain RMSD, which ignores that
+equivalent atoms may trade places, says the first draw optimizes to the reference
+saddle for $15.8\%$ of Transition1x reactions and $4.1\%$ of Reaction-QM reactions.
+Matching equivalent atoms raises this to $48.4\%$ and $13.4\%$
+(Fig.~\ref{fig:generative}c): on Transition1x, $39\%$ of the first draws that
+plain RMSD counts as failures are the reference saddle itself, and in nearly all of
+them (at least $56$ of the $60$) the only difference is that hydrogens bonded to the
+same atom have traded places. Judged without the reference at
+all, by whether the saddle connects the intended reactant and product, $70.2\%$ and
+$37.6\%$ of first draws succeed (Fig.~\ref{fig:generative}d). A benchmark that
+scores a generator by plain RMSD to the reference therefore understates it, by a
+factor of three on these data; the same check changes only $7$ of the $513$
+labelled interpolation guesses, whose atoms follow the reactant numbering, and
+moves no AUC in Table~\ref{tab:labels} by more than $0.005$.
+
+The best of ten draws, picked by plain RMSD to the reference, is an oracle: the pick
+needs the reference saddle, which is what the model exists to predict. Its
+advantage is real but smaller than plain RMSD suggests. By relabelling-aware RMSD
+the oracle succeeds for $66.3\%$ of Transition1x and $33.0\%$ of Reaction-QM
+reactions, against $48.4\%$ and $13.4\%$ for the first draw ($46$ reactions where
+only the oracle succeeded against $13$ where only the first draw did, and $20$
+against $1$; exact McNemar $p<10^{-4}$ on both) -- a gain of about one-third on
+Transition1x, not the near-tripling that plain RMSD reports ($44.0\%$ against
+$15.8\%$). Part of even that gain is built in, since the oracle is chosen by
+distance to the reference and the criterion also measures it. By connectivity,
+which removes that circularity, the oracle connects $74.9\%$ of Transition1x
+reactions against $70.2\%$ for the first draw ($26$ against $18$, $p=0.29$, not
+significant), and $52.7\%$ against $37.6\%$ on Reaction-QM ($18$ against $4$,
+$p=0.004$).
 
 The practical question is whether a rule that does not use the reference recovers
-part of the gain. We tested three -- the medoid sample, close to the median rule
-GoFlow uses~\cite{GoFlow}; the sample with the lowest GFN2-xTB force; and the sample
-with the lowest GFN2-xTB energy -- first by where their picks rank in distance to
-the reference, then by optimizing the picks at r$^2$SCAN-3c. By distance, none
-picks a sample much closer to the reference than chance: across both databases the
-sample each picks sits at a mean rank of $4.5$--$5.7$ among the ten
-(Fig.~\ref{fig:generative}b), against a chance expectation of $5.5$ and the
-oracle's $1.0$. Distance to the reference, however, is the quantity this paper
-shows to be an incomplete guide to the outcome, so the decisive test is the
-optimization itself.
-Optimized at r$^2$SCAN-3c, the picks of the three rules succeeded no more often than
-the first draw (Fig.~\ref{fig:generative}c). On the $184$ Transition1x reactions the
-first draw succeeded in $15.8\%$ and the oracle in $44.0\%$; the medoid reached
-$17.4\%$ ($14$ reactions where only the medoid pick succeeded against $11$ where only
-the first draw did; exact McNemar $p=0.69$), and the lowest-force and lowest-energy
-picks $15.8\%$ each ($12$ against $12$ and $13$ against $13$; $p=1$). After Holm
-correction over the three rules no comparison approaches significance; the medoid
-closes $6\%$ of the gap between the first draw and the oracle, the other two none.
-On the $97$ Reaction-QM reactions the picture is the same at a lower level: first
-draw $4.1\%$, oracle $22.7\%$, medoid $4.1\%$, lowest force $5.2\%$, lowest energy
-$6.2\%$ (all $p\geq0.69$). With $184$ reactions, a rule that raised success from
-$16\%$ to about $28\%$ would have been detected with $80\%$ probability, so the
-result rules out gains of that size but not a gain of a few percentage points.
-Under the pre-registered criterion this is a negative result: none of the three
-rules recovers a detectable part of what best-of-ten selection promises.
-\textbf{[pending: the same comparison under the connectivity label of
-Section~\ref{sec:labels}.]}
+part of the oracle's advantage. We tested three -- the medoid sample, close to the
+median rule GoFlow uses~\cite{GoFlow}; the sample with the lowest GFN2-xTB force;
+and the sample with the lowest GFN2-xTB energy. By distance, none picks a sample
+much closer to the reference than chance: the sample each picks sits at a mean rank
+of $4.4$--$5.6$ among the ten (Fig.~\ref{fig:generative}b), against a chance
+expectation of $5.5$; the oracle, chosen by plain RMSD, sits at $2.6$--$2.8$ once
+equivalent atoms are matched. Optimized at r$^2$SCAN-3c, no pick beat the first
+draw under either criterion (Fig.~\ref{fig:generative}c,d). On the $184$
+Transition1x reactions, by relabelling-aware RMSD, the medoid succeeded for
+$47.8\%$, the lowest-force pick for $50.5\%$ and the lowest-energy pick for $44.0\%$,
+against $48.4\%$ for the first draw ($20$ reactions where only the rule's pick
+succeeded against $21$ where only the first draw did, $23$ against $19$, and $24$
+against $32$; all $p\geq0.35$, Holm-corrected $p=1$). On the $97$ Reaction-QM
+reactions the rules reached $16.5\%$, $15.5\%$ and $15.5\%$ against $13.4\%$ (all
+$p\geq0.58$). By connectivity, on the $171$ Transition1x and $93$ Reaction-QM
+reactions for which every pick could be labelled, the medoid and lowest-force
+picks connected the intended reactant and product about as often as the first
+draw ($70.8\%$ and $73.1\%$ against $70.2\%$; $43.0\%$ and $46.2\%$ against
+$37.6\%$; Holm-corrected $p\geq0.60$), and the lowest-energy pick did so
+significantly less often on Transition1x ($57.9\%$; $10$ against $31$,
+Holm-corrected $p=0.004$): the sample lowest in GFN2-xTB energy more often relaxes
+to a saddle of some other process. With $184$ reactions and a first-draw success of
+$48\%$, a rule that raised success to about $62\%$ would have been detected with
+$80\%$ probability, so the result rules out gains of that size but not a gain of a
+few percentage points. Under the pre-registered criterion -- which used plain RMSD
+and gave the same verdict, no rule beating the first draw -- this is a negative
+result for reference-free selection.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.62\textwidth]{../bench/plots/generative.png}
-\caption{A state-of-the-art generator under the same lens. (a) RitS is
-stochastic: for each Transition1x reaction (sorted by median), ten draws span a
-wide range; the oracle best (blue) sits far below the single draw (orange).
-(b) Mean rank of the sample chosen by each reference-free selector, out of ten
-($1=$ best); every deployable selector lands near the chance line, only the
-oracle (min RMSD to the reference) reaches $1$. (c) Optimized at r$^2$SCAN-3c:
-success of the single draw, of the three reference-free picks, and of the oracle
-best of ten, on both databases; numbers above the bars are percentages.
+\includegraphics[width=\textwidth]{../bench/plots/generative.png}
+\caption{A state-of-the-art generator under the same lens. All distances to the
+reference are taken after matching equivalent atoms. (a) RitS is stochastic: for
+each Transition1x reaction (sorted by median), the ten draws span a wide range
+(grey); the first draw (gold) and the draw closest to the reference (blue); dashed,
+the $0.3$~\AA\ success threshold. (b) Mean rank, among the ten, of the sample each
+rule picks ($1=$ closest); the reference-free rules land near chance ($5.5$); the
+oracle, picked by plain RMSD, does not reach $1$ once equivalent atoms are matched.
+(c) Share of picks that optimize at r$^2$SCAN-3c to the reference saddle. (d) Share
+of picks whose saddle connects the intended reactant and product, on the reactions
+for which every pick could be labelled. Numbers above the bars are percentages.
 }
 \label{fig:generative}
 \end{figure}
@@ -1134,19 +1170,25 @@ $0.023$ lower. The connectivity verdict itself is robust to how the saddle's end
 found: a quick reaction coordinate, which needs no path, agrees with the IRC for
 $96\%$ of the saddles tested.
 
-For generative models the question becomes one of selection. A stochastic
-generator can place a good saddle among its samples far more often than a single
-draw suggests: for RitS the oracle best of ten nearly triples the single-draw
-success rate. Choosing that sample, however, needs the reference.
-None of the three reference-free rules we tested recovered a detectable part of
-that gain at r$^2$SCAN-3c: their picks succeeded about as often as the first draw.
-For RitS, then, the best-of-ten figure measures what the samples contain, not what a
-user can extract from them without the answer. This is the split between sampling power and scoring power that
+For generative models the same lesson applies twice. First, distance to the
+reference can misjudge a generator badly: RitS places equivalent hydrogens in
+whichever equivalent positions it likes, and plain RMSD to the reference counted
+two of every three of its successful Transition1x first draws as failures. Benchmarks of
+generators that score by RMSD to a reference saddle should at least match
+equivalent atoms first, and better, judge by connectivity. Second, the gap between
+the best of $N$ and a single draw is smaller than plain RMSD suggests -- about
+one-third more successes on Transition1x rather than three times as many, and not
+significant by connectivity -- and what gap there is needs the reference to
+exploit. None of the three reference-free rules we tested beat the first draw at
+r$^2$SCAN-3c, and the lowest-energy pick did worse. For RitS, then, the best-of-ten
+figure measures what the samples contain, not what a user can extract from them
+without the answer. This is the split between sampling power and scoring power that
 structure-based drug design formalized a decade ago~\cite{Wang2016,CASF2016}, and
 GoFlow's authors made the same argument for transition states when they chose a
 reference-free median rule and moved best-of-$N$ figures to their supplementary
 information~\cite{GoFlow}; our
-contribution is to measure the gap at density-functional level. The distinction
+contribution is to measure the gap at density-functional level, and to show how
+much of it a reference-based criterion can manufacture. The distinction
 grows more consequential as these generators are handed to autonomous agents that
 construct kinetic models without a human in the loop~\cite{GrinbergDana2026b},
 since such a pipeline has no reference against which to recognize the good draw.
@@ -1154,7 +1196,8 @@ since such a pipeline has no reference against which to recognize the good draw.
 Three changes to evaluation practice follow. Report convergence and IRC
 connectivity -- checked against the bond graphs of the intended reactant and
 product, which needs no reference saddle and avoids the ambiguities of species
-perception -- alongside or instead of RMSD and D-MAE. For stochastic generators,
+perception -- alongside or instead of RMSD and D-MAE; where RMSD to a reference is
+reported, match equivalent atoms first. For stochastic generators,
 report the success of a single draw or of a stated reference-free selection rule,
 not the best of $N$ chosen with the reference. Where a geometric score is needed
 for screening at scale, give confidence intervals that resample reactions, and
@@ -1173,9 +1216,11 @@ saddles with a stiffer reaction mode are less forgiving, on both databases and a
 both levels of theory tested. Most saddles that a reference-matching metric counts
 as failures are conformational saddles far below the reference; only about one in
 seven connects the intended reactant and product, so lower energy alone is not
-evidence of a better transition state. For a flow-matching generator, oracle
-best-of-ten selection nearly triples single-draw success, but three reference-free
-selection rules recovered none of that gain at density-functional level.
+evidence of a better transition state. For a flow-matching generator, plain RMSD
+to the reference undercounts single-draw success threefold because it does not
+match equivalent atoms; once it does, oracle best-of-ten selection adds about
+one-third more successes, which needs the reference, and three reference-free
+selection rules recovered none of it at density-functional level.
 Transition-state predictions should be judged by whether they optimize to a saddle
 that connects the intended reactant and product, and stochastic generators by the
 quality of a single draw or a reference-free pick.
