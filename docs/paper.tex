@@ -463,8 +463,12 @@ and each copy is optimized to a minimum at r$^2$SCAN-3c with a vibrational analy
 The $148$ are the $20$ reference saddles not placed in the same-reaction class, $30$
 reference saddles drawn at random from those that were, the $12$ guesses that
 reached the reference saddle but were not placed in that class, and all $86$
-alternative saddles. The selection and the reading of the outcome were fixed before
-the calculations were run.
+alternative saddles. The same $148$ saddles were also followed by a more careful
+IRC, with a step one third of the default ($0.05$~bohr) and up to $300$ steps in each
+direction instead of $100$, starting from the same Hessian; its ends were optimized
+and classified as above. The selection and the reading of the outcome were fixed
+before the calculations were run. A calculation that did not finish counts as
+unresolved for that method.
 
 Alternative saddles that are symmetry-equivalent copies of the reference saddle --
 the same structure with equivalent atoms relabelled -- were identified by the RMSD
@@ -732,7 +736,10 @@ The $20$ reference saddles that fail are not an artifact of the IRC. The quick
 reaction coordinate gives the same class for $17$ of them and turns only $2$ into
 connecting saddles, while $29$ of the $30$ passing reference saddles still connect
 (Appendix Table~\ref{tab:qrc}); over all $148$ saddles the two methods agree on $142$
-($96\%$), and no class count of Table~\ref{tab:alt} changes by more than one. In $14$
+($96\%$), and no class count of Table~\ref{tab:alt} changes by more than one. The
+careful IRC agrees with the default IRC on every one of the $141$ saddles it resolved;
+it turns none of the failing reference saddles into connecting ones, and the other
+$7$, whose very flat paths had not finished, are unresolved. In $14$
 of the $20$ failing reference saddles, both methods find one end to be the reactant
 or product and the other to differ from the missing species: in $8$ by a single
 bond, typically a strained ring or a loosely bound fragment of the Transition1x
@@ -1168,7 +1175,8 @@ needs no reference structure. On our data the switch costs little: the two label
 agree for $94\%$ of guesses, and every measure keeps its rank with an AUC at most
 $0.023$ lower. The connectivity verdict itself is robust to how the saddle's ends are
 found: a quick reaction coordinate, which needs no path, agrees with the IRC for
-$96\%$ of the saddles tested.
+$96\%$ of the saddles tested, and an IRC with one third of the step agrees on every
+saddle it resolved.
 
 For generative models the same lesson applies twice. First, distance to the
 reference can misjudge a generator badly: RitS places equivalent hydrogens in
@@ -1480,22 +1488,28 @@ needs no decision threshold, which is why measures with incommensurable units --
 
 \begin{table}[htbp]
 \centering
-\caption{Connectivity class from the IRC against the class from the quick reaction
-coordinate (displacement of $0.25$~\AA\ along the imaginary mode, then optimization of
-both sides), for the $148$ saddles selected before the calculations. A reference
-saddle \textit{fails} if the IRC did not place it in the same-reaction class.}
+\caption{Connectivity class from the default IRC against the class from two other
+ways of finding the saddle's ends: the quick reaction coordinate (displacement of
+$0.25$~\AA\ along the imaginary mode, then optimization of both sides) and a careful
+IRC (step $0.05$~bohr, one third of the default, up to $300$ steps per direction), for
+the $148$ saddles selected before the calculations. A reference saddle \textit{fails}
+if the default IRC did not place it in the same-reaction class. \textit{Same class}
+counts saddles given the same class as by the default IRC; \textit{unresolved}
+counts careful IRCs that had not finished.}
 \label{tab:qrc}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lccl}
+\begin{tabular}{lcclcc}
 \toprule
-Group & Saddles & Same class & Changes \\
+ & & \multicolumn{2}{c}{Quick reaction coordinate} & \multicolumn{2}{c}{Careful IRC} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Group & Saddles & Same class & Changes & Same class & Unresolved \\
 \midrule
-Reference saddles that fail & 20 & 17 & 2 now connect; 1 end not optimized \\
-Reference saddles that pass & 30 & 29 & 1 now matched at one end only \\
-Guesses at the reference saddle that fail & 12 & 11 & 1 now connects \\
-Alternative saddles & 86 & 85 & 1 from matched at one end to conformational \\
+Reference saddles that fail & 20 & 17 & 2 now connect; 1 end not optimized & 19 & 1 \\
+Reference saddles that pass & 30 & 29 & 1 now matched at one end only & 29 & 1 \\
+Guesses at the reference saddle that fail & 12 & 11 & 1 now connects & 12 & 0 \\
+Alternative saddles & 86 & 85 & 1 from matched at one end to conformational & 81 & 5 \\
 \midrule
-All & 148 & 142 & \\
+All & 148 & 142 & & 141 & 7 \\
 \bottomrule
 \end{tabular}}
 \end{table}
