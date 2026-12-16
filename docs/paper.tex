@@ -390,8 +390,7 @@ trained on their own set of reactions enumerated and computed with GFN2-xTB, not
 Transition1x; because that set is not public, we cannot rule out that it contains
 some of our reactions, and the RitS results should be read with that caveat. The
 reactant and product minima are the r$^2$SCAN-3c geometries used everywhere else.
-Because RitS is stochastic, we drew ten samples per reaction and kept them all. The
-predicted atom ordering matches the input, which we verified per reaction.
+Because RitS is stochastic, we drew ten samples per reaction and kept them all.
 
 We optimized at r$^2$SCAN-3c, under the same success criterion as the other
 predictors, the samples chosen by five rules: the first draw (what a single call
@@ -404,7 +403,8 @@ sample, it was optimized once. Each rule was compared with the first draw by an
 exact McNemar test on the reactions both cover, with a Holm correction over the
 three reference-free rules.
 
-The atom order of every sample matches the input, but RitS is free to place
+The atom order of every sample matches the input, which we verified per reaction,
+but RitS is free to place
 equivalent atoms -- the three hydrogens of a methyl group, say -- in any of their
 equivalent positions, and the reference saddle has no preferred assignment either.
 Plain Kabsch RMSD keeps the numbering fixed, so a sample that is the reference
@@ -441,7 +441,8 @@ product; \textit{conformational}, if its two ends have the same bond graph as ea
 other, so that the saddle interconverts two conformers; \textit{one end matched}, if one end
 has the bond graph of the reactant or product and the other does not;
 \textit{different reaction}, if neither end has the bond graph of the reactant or
-product and the two differ; and \textit{unresolved}, if an end could not be optimized.
+product and the two differ; and \textit{unresolved}, if the path could not be completed
+or an end could not be optimized.
 Comparing conformation-free bond graphs means that a different rotamer of the
 reactant still counts as the reactant.
 
@@ -450,8 +451,10 @@ connect their reactant and product, serve as controls. In addition, one of us
 classified the $86$ alternative saddles by eye, blind to the automatic class, by
 inspecting the IRC path, the saddle and both optimized ends beside the reactant and
 product. They were shuffled with $14$ reference saddles whose origin was not shown:
-the $8$ that the automatic rule had not placed in the \textit{same reaction} class,
-and $6$ drawn at random from those it had. Agreement with the automatic class is
+the $8$ that the automatic rule had not placed in the \textit{same reaction} class
+among the reference saddles whose IRCs had finished when the check was assembled
+(all $8$ are among the $20$ that fail in the final count of Section~\ref{sec:alt}),
+and $6$ drawn at random from those it had placed there. Agreement with the automatic class is
 reported as Cohen's $\kappa$. Because the rule depends on the bonding cutoff, it was
 also rerun with cutoffs of $1.1$ and $1.3$ times the summed covalent radii.
 
@@ -666,7 +669,7 @@ GFN2-xTB lowest-mode overlap & 0.734 (0.683--0.780) & \textbf{no} & $-0.103$ ($-
 \includegraphics[width=0.9\textwidth]{../bench/plots/raincloud_by_outcome.png}
 \caption{Rainclouds (half-violin, box with white median, and per-guess points)
 comparing the successful ($n=216$) and failed ($n=184$) classes of the $400$
-batch-2 guesses, for three representative guess-quality measures: (a) Kabsch
+guesses of the main Transition1x batch, for three representative guess-quality measures: (a) Kabsch
 RMSD, (b) D-MAE, and (c) the deployable GFN2-xTB rms force on the guess, for
 which one failed guess lacks an xTB single point ($n=183$). The split is on
 \textit{success} as defined in Section~\ref{sec:ceiling}, not on mere
@@ -729,7 +732,8 @@ reported~\cite{TSDiff}; the other eight are spread from $96$~kJ\,mol$^{-1}$ belo
 the reference to $215$~kJ\,mol$^{-1}$ above it. The remaining $5$ belong to a
 different reaction.
 
-The classification is checked by controls. Of the $258$ reference saddles, $238$
+The classification is checked by controls. Of the $258$ converged reference saddles
+with a completed IRC and optimized ends (one of the $259$ IRCs failed), $238$
 ($92\%$) connect their reactant and product under the same procedure, as do $260$ of
 the $274$ guesses that reached a reference saddle and whose ends could be optimized.
 The $20$ reference saddles that fail are not an artifact of the IRC. The quick
@@ -968,8 +972,8 @@ dependence, and the AUCs above carry intervals from resampling reactions.
 
 A corollary bears on how synthetic guesses should be built. Isotropic Gaussian
 noise, the natural way to manufacture guesses of a prescribed quality, does not
-behave like a typical direction: it tracks the reaction mode arm, the
-harshest of the four. Perturbing a reference structure isotropically therefore
+behave like a typical direction: it behaves like the reaction-mode
+direction, the harshest of the four. Perturbing a reference structure isotropically therefore
 understates the success rate a real predictor would achieve at the same nominal
 deviation, and is not a neutral surrogate for predictor error.
 
@@ -1002,8 +1006,8 @@ as a metric, not on which of the two makes the chemistry harder.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.62\textwidth]{../bench/plots/generalization.png}
-\caption{Generalization to Reaction-QM. Both databases are represented by the
-same $400$ guesses per database as everywhere else in this work -- two
+\caption{Generalization to Reaction-QM. Each database is represented by $400$ guesses
+(for Transition1x, those of the main batch) -- two
 interpolation-based guesses (linear midpoint and bond-order interpolation,
 Section~\ref{sec:guesses}) for each of $200$ reactions, optimized at r$^2$SCAN-3c
 under the same success criterion. (a) The predictors degrade sharply out of
