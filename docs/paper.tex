@@ -28,7 +28,7 @@ positions, or by the mean absolute error of the interatomic-distance matrix
 (D-MAE), relative to a reference TS. We show that these Euclidean measures are
 unreliable proxies for the quantity a practitioner actually needs: whether a
 predicted geometry optimizes to a genuine TS at a target level of density
-functional theory. We optimized $520$ interpolation-based guesses for $260$ reactions from the
+functional theory. We optimized $520$ interpolation-based guesses for $257$ reactions from the
 Transition1x database~[Schreiner M., Sci.\ Data 2022, 9, 779] at the r$^2$SCAN-3c
 level. The whole-structure geometric measures we tested -- Kabsch-aligned RMSD,
 D-MAE and their weighted variants -- predict optimization success with
@@ -251,7 +251,7 @@ bootstrap resamples of whole reactions: a resampled reaction brings both its
 guesses, and a reaction present in both batches is one unit. Every random forest is
 evaluated by five-fold cross-validation with the folds split by reaction
 (scikit-learn \texttt{GroupKFold}), so that the two guesses of a reaction never sit
-on both sides of a split; the forests use $500$ trees and otherwise default
+on both sides of a split; the forests use $500$ trees, a fixed random seed and otherwise default
 hyperparameters, fixed before any result was seen, and we report the mean and
 standard deviation over the five folds. Because no hyperparameter is tuned, there
 is no separate validation set; and because the folds split by reaction, every
@@ -1136,7 +1136,8 @@ equivalent atoms, gave the same verdict over the $1{,}167$ optimizations of dist
 picked samples: on Transition1x the first draw succeeded for $15.8\%$ of reactions,
 the medoid for $17.4\%$ ($p=0.69$) and the lowest-force and lowest-energy picks
 for $15.8\%$ each ($p=1$); on Reaction-QM the four rates were $4.1\%$, $4.1\%$,
-$5.2\%$ and $6.2\%$ (all $p\geq0.69$). This is a negative result for
+$5.2\%$ and $6.2\%$ (all $p\geq0.69$). The oracle best of ten reached $44.0\%$
+and $22.7\%$ by this criterion. This is a negative result for
 reference-free selection.
 
 \begin{figure}[htbp]
