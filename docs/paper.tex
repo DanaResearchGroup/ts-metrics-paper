@@ -253,7 +253,10 @@ evaluated by five-fold cross-validation with the folds split by reaction
 (scikit-learn \texttt{GroupKFold}), so that the two guesses of a reaction never sit
 on both sides of a split; the forests use $500$ trees and otherwise default
 hyperparameters, fixed before any result was seen, and we report the mean and
-standard deviation over the five folds. The analysis plan for the experiments
+standard deviation over the five folds. Because no hyperparameter is tuned, there
+is no separate validation set; and because the folds split by reaction, every
+out-of-fold prediction is made for reactions the forest has not seen, as when a
+model is applied to new reactions. The analysis plan for the experiments
 added in revision -- curvature descriptors, density-functional optimization of
 samples picked without the reference, and IRC connectivity -- was written down,
 with its decision rules, before their outcomes were computed, and is part of the
@@ -307,9 +310,9 @@ imaginary frequency (a frequency counts as imaginary below $-50$~cm$^{-1}$), and
 Kabsch-aligned RMSD to the reference saddle was below $0.3$~\AA. The threshold
 hardly matters: optimized structures are either within $0.1$~\AA\ of the reference
 saddle or far from it, so the success rate is $54\%$ at every threshold from $0.10$
-to $0.35$~\AA\ and $57\%$ at $0.50$~\AA, and the AUC of every measure in
-Table~\ref{tab:auc} changes by at most $0.01$ over that range (Appendix
-Table~\ref{tab:sweep}).
+to $0.35$~\AA\ and $57\%$ at $0.50$~\AA, and the AUCs of RMSD, displacement-weighted RMSD, D-MAE and the perpendicular
+reaction-coordinate error change by at most $0.02$ between $0.10$ and
+$0.50$~\AA\ (Appendix Table~\ref{tab:sweep}).
 Optimization cost was recorded as the number of geometry cycles and the wall-clock
 time.
 
@@ -589,8 +592,8 @@ the single descriptors had failed, so it is exploratory. We therefore froze the
 model and tested it on Reaction-QM: trained on Transition1x and applied unchanged to
 Reaction-QM, the combined forest gives $0.861$ against $0.804$ for geometry alone
 (difference $0.057$, interval $-0.038$ to $0.180$), which is inconclusive with only
-$24$ successes among the Reaction-QM guesses; refitted within Reaction-QM, the gain
-is $0.052$ ($0.011$--$0.114$). On the $392$ Reaction-QM guesses with a GFN2-xTB
+$24$ successes among the Reaction-QM guesses; refitted within Reaction-QM, the forest
+rises from $0.887$ to $0.939$, a gain of $0.052$ ($0.011$--$0.114$). On the $392$ Reaction-QM guesses with a GFN2-xTB
 Hessian, the GFN2-xTB force is the best single measure we tested (AUC $0.939$,
 against $0.922$ for the displacement-weighted RMSD on the same guesses).
 
@@ -797,8 +800,8 @@ IRC, like those of the $20$ reference saddles that fail the check, does not join
 reactant and product.
 
 The conclusions about the measures do not depend on the label
-(Table~\ref{tab:labels}). Under the connectivity label every AUC is between $0.005$
-and $0.023$ lower, the measures keep the same order, and the displacement-weighted
+(Table~\ref{tab:labels}). Under the connectivity label every AUC in Table~\ref{tab:labels} is between
+$0.005$ and $0.021$ lower, the measures keep the same order, and the displacement-weighted
 RMSD remains the best single measure ($0.818$, interval $0.773$--$0.860$), with every
 paired difference from it excluding zero. Requiring the whole bond graph to match
 lowers its AUC further, to $0.811$.
@@ -1128,9 +1131,13 @@ Holm-corrected $p=0.004$): the sample lowest in GFN2-xTB energy more often relax
 to a saddle of some other process. With $184$ reactions and a first-draw success of
 $48\%$, a rule that raised success to about $62\%$ would have been detected with
 $80\%$ probability, so the result rules out gains of that size but not a gain of a
-few percentage points. Under the pre-registered criterion -- which used plain RMSD
-and gave the same verdict, no rule beating the first draw -- this is a negative
-result for reference-free selection.
+few percentage points. The pre-registered criterion, plain RMSD to the reference without matching
+equivalent atoms, gave the same verdict over the $1{,}167$ optimizations of distinct
+picked samples: on Transition1x the first draw succeeded for $15.8\%$ of reactions,
+the medoid for $17.4\%$ ($p=0.69$) and the lowest-force and lowest-energy picks
+for $15.8\%$ each ($p=1$); on Reaction-QM the four rates were $4.1\%$, $4.1\%$,
+$5.2\%$ and $6.2\%$ (all $p\geq0.69$). This is a negative result for
+reference-free selection.
 
 \begin{figure}[htbp]
 \centering
@@ -1176,8 +1183,8 @@ energy as a discovery, without an IRC, risks crediting a rotation. The same chec
 cuts the other way: a reference-matching metric scores as errors the saddles that
 do connect the intended species. A connectivity criterion avoids both errors and
 needs no reference structure. On our data the switch costs little: the two labels
-agree for $94\%$ of guesses, and every measure keeps its rank with an AUC at most
-$0.023$ lower. The connectivity verdict itself is robust to how the saddle's ends are
+agree for $94\%$ of guesses, and every measure in Table~\ref{tab:labels} keeps its rank with an AUC at
+most $0.021$ lower. The connectivity verdict itself is robust to how the saddle's ends are
 found: a quick reaction coordinate, which needs no path, agrees with the IRC for
 $96\%$ of the saddles tested, and an IRC with one third of the step agrees on every
 saddle it resolved.
