@@ -2,7 +2,7 @@
 
 Manuscript and figures for review.
 
-**Authors:** Kfir Kaplan, Alon Grinberg Dana (Technion — Israel Institute of Technology)
+**Authors:** Kfir Kaplan, Alon Grinberg Dana (Technion – Israel Institute of Technology)
 
 ## Contents
 
